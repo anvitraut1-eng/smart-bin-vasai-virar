@@ -47,14 +47,15 @@ export default function Home() {
 
   useEffect(() => {
     refresh();
-    if (!supabase) return;
-    const channel = supabase.channel("smart-bin-live")
+    const client = supabase;
+    if (!client) return;
+    const channel = client.channel("smart-bin-live")
       .on("postgres_changes", { event: "*", schema: "public", table: "telemetry" }, refresh)
       .on("postgres_changes", { event: "*", schema: "public", table: "bins" }, refresh)
       .on("postgres_changes", { event: "*", schema: "public", table: "gateway_status" }, refresh)
       .subscribe();
     const interval = window.setInterval(refresh, 30000);
-    return () => { window.clearInterval(interval); supabase.removeChannel(channel); };
+    return () => { window.clearInterval(interval); client.removeChannel(channel); };
   }, [refresh]);
 
   const average = bins.length ? Math.round(bins.reduce((n,b)=>n+b.fill_percent,0)/bins.length) : 0;
