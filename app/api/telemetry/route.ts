@@ -3,6 +3,7 @@ import { timingSafeEqual } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 
 export const runtime = "nodejs";
+export const preferredRegion = "bom1";
 
 function validToken(received: string | null, expected: string | undefined) {
   if (!received || !expected) return false;
