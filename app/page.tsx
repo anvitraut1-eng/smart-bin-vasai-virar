@@ -51,22 +51,23 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    if (!supabase) { setAuthReady(true); router.replace("/login"); return; }
+    const client = supabase;
+    if (!client) { setAuthReady(true); router.replace("/login"); return; }
     let alive = true;
     const loadProfile = async (activeUser: User) => {
-      const { data } = await supabase.from("profiles").select("role,display_name").eq("id", activeUser.id).maybeSingle();
+      const { data } = await client.from("profiles").select("role,display_name").eq("id", activeUser.id).maybeSingle();
       if (!alive) return;
       setUser(activeUser);
       setRole(data?.role === "admin" ? "admin" : "civilian");
       setProfileName(data?.display_name || activeUser.email || "CleanLoop member");
       setAuthReady(true);
     };
-    supabase.auth.getSession().then(({ data }) => {
+    client.auth.getSession().then(({ data }) => {
       if (!alive) return;
       if (data.session?.user) void loadProfile(data.session.user);
       else { setAuthReady(true); router.replace("/login"); }
     });
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = client.auth.onAuthStateChange((_event, session) => {
       if (session?.user) void loadProfile(session.user);
       else if (alive) { setUser(null); setRole("civilian"); setAuthReady(true); router.replace("/login"); }
     });
