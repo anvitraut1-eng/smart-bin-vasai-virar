@@ -106,7 +106,19 @@ export default function Home() {
       setConnected(true); setUpdated(new Date());
     } catch (e) {
       setConnected(false);
-      setError(e instanceof Error ? e.message : "Could not load the database.");
+      try {
+        const cached = localStorage.getItem("cleanloop-public-cache");
+        if (cached) {
+          const snapshot = JSON.parse(cached);
+          if (Array.isArray(snapshot.bins) && Array.isArray(snapshot.history)) {
+            setBins(snapshot.bins);
+            setHistory(snapshot.history);
+            setGatewayOnline(Boolean(snapshot.gatewayOnline));
+            setLastGateway(snapshot.lastGateway ?? null);
+          }
+        }
+      } catch { /* Ignore invalid or unavailable local cache. */ }
+      setError(online ? (e instanceof Error ? e.message : "Could not load the database.") : "Offline — showing the last saved public sensor snapshot.");
     } finally { setLoading(false); }
   }, [user, role, selectedUser]);
 
@@ -122,6 +134,15 @@ export default function Home() {
     const interval = window.setInterval(() => void refresh(), 30000);
     return () => { window.clearInterval(interval); void supabase.removeChannel(channel); };
   }, [authReady, user, refresh]);
+
+  useEffect(() => {
+    if (!connected || !bins.length) return;
+    try {
+      localStorage.setItem("cleanloop-public-cache", JSON.stringify({
+        bins, history, gatewayOnline, lastGateway, savedAt: Date.now()
+      }));
+    } catch { /* Storage may be unavailable or full; live dashboard still works. */ }
+  }, [connected, bins, history, gatewayOnline, lastGateway]);
 
   const average = useMemo(() => {
     const measured = bins.filter(b => b.fill_percent !== null);
