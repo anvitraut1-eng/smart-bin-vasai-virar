@@ -7,7 +7,7 @@ import { ArrowLeft, MapPin, Radio, Wifi } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 
 type Point = { id:string; label:string; latitude:number; longitude:number; created_at:string };
-type Bin = { id:string; bin_code:string; estimated_latitude:number|null; estimated_longitude:number|null; location_confidence:number|null; location_updated_at:string|null };
+type Bin = { id:string; bin_code:string; estimated_latitude:number|null; estimated_longitude:number|null; location_match_score:number|null; location_updated_at:string|null };
 
 export default function LocationSetupPage() {
   const router=useRouter();
@@ -32,7 +32,7 @@ export default function LocationSetupPage() {
     setAllowed(true);
     const [{data:refs,error:refError},{data:binRows,error:binError}]=await Promise.all([
       supabase.from("wifi_reference_points").select("id,label,latitude,longitude,created_at").order("created_at"),
-      supabase.from("bins").select("id,bin_code,estimated_latitude,estimated_longitude,location_confidence,location_updated_at").order("bin_code")
+      supabase.from("bins").select("id,bin_code,estimated_latitude,estimated_longitude,location_match_score,location_updated_at").order("bin_code")
     ]);
     if(refError||binError){setError(refError?.message||binError?.message||"Could not load location data.");setReady(true);return;}
     const next=refs??[];setPoints(next);setBins(binRows??[]);
@@ -75,7 +75,7 @@ export default function LocationSetupPage() {
         {points.length?points.map(p=><div className="ledger-row" key={p.id}><div><b>{p.label}</b><span>{p.latitude.toFixed(6)}, {p.longitude.toFixed(6)} · {counts[p.id]??0} Wi-Fi samples</span><small>{p.id}</small></div><span>{(counts[p.id]??0)>=3?"Fingerprint started":"Awaiting scan"}</span></div>):<p className="empty-note">No reference points yet. Add at least three known locations to build a useful fingerprint map.</p>}
       </div>
       <div className="panel" style={{padding:24}}><div className="panel-heading"><div><h3>Current bin estimates</h3><p>Estimates appear only after matching at least three access points.</p></div></div>
-        {bins.map(b=><div className="ledger-row" key={b.id}><div><b>{b.bin_code}</b><span>{b.estimated_latitude==null?"No estimate yet":b.estimated_latitude.toFixed(6)+", "+(b.estimated_longitude??0).toFixed(6)+" · "+(b.location_confidence??0)+"% confidence"}</span></div><span>{b.location_updated_at?new Date(b.location_updated_at).toLocaleString("en-IN"):"Awaiting observations"}</span></div>)}
+        {bins.map(b=><div className="ledger-row" key={b.id}><div><b>{b.bin_code}</b><span>{b.estimated_latitude==null?"No estimate yet":b.estimated_latitude.toFixed(6)+", "+(b.estimated_longitude??0).toFixed(6)+" · "+(b.location_match_score??0)+"/100 match score"}</span></div><span>{b.location_updated_at?new Date(b.location_updated_at).toLocaleString("en-IN"):"Awaiting observations"}</span></div>)}
       </div>
       <p className="citizen-foot">Wi-Fi fingerprint matching is approximate, not GPS. LoRa RSSI/SNR describe radio-link quality and do not independently provide coordinates.</p>
     </section>
