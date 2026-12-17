@@ -18,10 +18,11 @@
 static const int LORA_CS=D8, LORA_RST=D0, LORA_DIO0=D2;
 uint32_t lastWifiAttempt=0,lastFlush=0;
 
-String makeJson(const String &bin,int fill,float distance,int rssi,float snr,const String &wifi) {
+String makeJson(const String &bin,int fill,float distance,int rssi,float snr,const String &wifi,const String &calibrationId) {
   StaticJsonDocument<1200> doc;
   doc["bin_code"]=bin;doc["fill_percent"]=fill;doc["distance_cm"]=distance;
   doc["rssi"]=rssi;doc["snr"]=snr;
+  if(calibrationId.length()==36)doc["calibration_point_id"]=calibrationId;
   JsonArray arr=doc.createNestedArray("wifi_networks");
   int start=0;
   while(start<(int)wifi.length() && arr.size()<6) {
@@ -74,8 +75,8 @@ void receiveLoRa() {
   String packet;while(LoRa.available())packet+=(char)LoRa.read();
   int rssi=LoRa.packetRssi();float snr=LoRa.packetSnr();
   if(!packet.startsWith("SB1|"))return;
-  String f[6];int start=0;
-  for(int i=0;i<6;i++){
+  String f[7];int start=0;
+  for(int i=0;i<7;i++){
     int split=packet.indexOf('|',start);
     if(split<0){f[i]=packet.substring(start);break;}
     f[i]=packet.substring(start,split);start=split+1;
@@ -83,7 +84,7 @@ void receiveLoRa() {
   if(f[0]!="SB1" || (f[1]!="BIN-01" && f[1]!="BIN-02"))return;
   uint32_t seq=(uint32_t)f[2].toInt();int fill=f[3].toInt();float d=f[4].toFloat();
   if(!seq || fill<0 || fill>100 || d<0 || d>10000)return;
-  String json=makeJson(f[1],fill,d,rssi,snr,f[5]);
+  String json=makeJson(f[1],fill,d,rssi,snr,f[5],f[6]);
   // Persist first, then ACK: the bin retries if flash write fails.
   if(!appendQueue(json)){Serial.println("Queue full/write failed; no ACK");return;}
   LoRa.beginPacket();LoRa.print("ACK|"+f[1]+"|"+String(seq));LoRa.endPacket();
