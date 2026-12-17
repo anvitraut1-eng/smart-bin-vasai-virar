@@ -80,16 +80,15 @@ Use `BIN-02` for the second node. Send one packet per received LoRa reading. Acc
 ## Database
 The live database has six public tables: `profiles`, `bins`, `telemetry`, `gateway_status`, `collection_events`, and `reward_transactions`. RLS is enabled on all six. Public access is read-only for bin positions, sensor telemetry and gateway status; profiles, collection events and reward records are restricted to their intended signed-in users/admins. See `supabase/schema.sql` for the schema and policy definitions.
 
-## Hardware values still required before a real field test
-- Enter the real latitude/longitude and location label for BIN-01 and BIN-02 in the admin portal.
-- Confirm the exact fill sensor and other sensor pin wiring on each ESP32 node before flashing firmware.
-- Configure the NodeMCU gateway's Wi-Fi and gateway token in its firmware. Keep the token private.
-- Test the LoRa link at the installation site before relying on the nominal 100 m target.
+## Firmware
+The Arduino firmware is in [firmware/](firmware/README.md). It includes the two ESP32 bin-node sketch and the NodeMCU ESP8266 gateway sketch, matching the telemetry API. Wiring, library setup, calibration configuration, and radio notes are documented there. The sketches are source code only; they have not been compiled against or tested on the physical boards yet.
+
+Before a field test, enter the real coordinates for both bins, set each bin's measured depth, configure private gateway Wi-Fi/token settings, and verify the live API URL. Test radio coverage at the installation site rather than assuming the nominal 100 m target.
 
 ## Offline behaviour and limitations
 - The ESP32 bin nodes communicate with the gateway over LoRa and can keep collecting measurements without internet.
 - The web app caches its shell and last successfully loaded page for offline access. Live database updates, account sign-in and cloud sync require connectivity.
-- This web deployment does not replace gateway firmware or a local laptop/phone relay. A full offline-to-cloud queue must be implemented in the gateway/bridge firmware before claiming reliable store-and-forward.
+- The gateway firmware now includes a finite LittleFS queue for internet outages. Queue delivery is at-least-once, so a rare duplicate can occur if a server response is lost.
 - Coordinates remain blank until the actual installation points are supplied; no locations are fabricated.
 - Rewards are points only. No UPI payout integration is enabled.
 
