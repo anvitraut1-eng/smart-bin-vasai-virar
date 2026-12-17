@@ -119,8 +119,10 @@ grant select, insert on public.collection_events to authenticated;
 grant select, insert on public.reward_transactions to authenticated;
 
 drop policy if exists "profiles read own" on public.profiles;
-create policy "profiles read own" on public.profiles
-  for select to authenticated using ((select auth.uid()) = id);
+drop policy if exists "profiles admin read" on public.profiles;
+drop policy if exists "profiles read own or admin" on public.profiles;
+create policy "profiles read own or admin" on public.profiles
+  for select to authenticated using ((select auth.uid()) = id or (select private.is_admin()));
 drop policy if exists "profiles update own display name" on public.profiles;
 create policy "profiles update own display name" on public.profiles
   for update to authenticated using ((select auth.uid()) = id)
