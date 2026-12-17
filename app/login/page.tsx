@@ -14,6 +14,8 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [resending, setResending] = useState(false);
+  const productionUrl = "https://smart-bin-vasai-virar.vercel.app";
   const [error, setError] = useState("");
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -33,19 +35,35 @@ export default function LoginPage() {
         const { data, error } = await supabase.auth.signUp({
           email: email.trim(),
           password,
-          options: { data: { display_name: name.trim() }, emailRedirectTo: `${window.location.origin}/` }
+          options: { data: { display_name: name.trim() }, emailRedirectTo: productionUrl }
         });
         if (error) throw error;
         if (data.session) {
           router.replace("/");
           router.refresh();
         } else {
-          setMessage("Account created. Check your email to confirm your address, then sign in.");
+          setMessage("Account created. Check your email to confirm your address, then sign in. If the link has expired, resend it below.");
         }
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Authentication failed. Please try again.");
     } finally { setBusy(false); }
+  }
+
+  async function resendConfirmation() {
+    if (!supabase || !email.trim()) {
+      setError("Enter the email address you used to register.");
+      return;
+    }
+    setResending(true); setError(""); setMessage("");
+    const { error } = await supabase.auth.resend({
+      type: "signup",
+      email: email.trim(),
+      options: { emailRedirectTo: productionUrl }
+    });
+    if (error) setError(error.message);
+    else setMessage("A fresh confirmation email has been requested. Use the newest email link.");
+    setResending(false);
   }
 
   return <main className="auth-shell">
@@ -61,6 +79,7 @@ export default function LoginPage() {
         <label>Password<input type="password" autoComplete={mode==="login"?"current-password":"new-password"} value={password} onChange={e=>setPassword(e.target.value)} required minLength={8} placeholder="At least 8 characters"/></label>
         {error && <p className="auth-error" role="alert">{error}</p>}
         {message && <p className="auth-message" role="status">{message}</p>}
+        {mode === "signup" && <button type="button" className="text-button" onClick={()=>void resendConfirmation()} disabled={resending}>{resending ? "Sending…" : "Resend confirmation email"}</button>}
         <button className="primary-button auth-submit" disabled={busy}>{busy ? "Please wait…" : mode === "login" ? "Sign in" : "Create account"}</button>
       </form>
       <p className="auth-switch">{mode === "login" ? "New to CleanLoop?" : "Already have an account?"} <button onClick={()=>{setMode(mode==="login"?"signup":"login");setError("");setMessage("");}}>{mode==="login"?"Create an account":"Sign in"}</button></p>
