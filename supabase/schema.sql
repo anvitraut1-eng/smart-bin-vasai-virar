@@ -136,7 +136,7 @@ create policy "bins readable" on public.bins
   for select to anon, authenticated using (true);
 drop policy if exists "bins admin update" on public.bins;
 create policy "bins admin update" on public.bins
-  for update to authenticated using ((select public.is_admin()))
+  for update to authenticated using ((select private.is_admin()))
   with check ((select private.is_admin()));
 
 drop policy if exists "telemetry readable" on public.telemetry;
@@ -149,7 +149,7 @@ create policy "gateway status readable" on public.gateway_status
 drop policy if exists "collection events readable" on public.collection_events;
 drop policy if exists "collection events admin read" on public.collection_events;
 create policy "collection events admin read" on public.collection_events
-  for select to authenticated using ((select public.is_admin()));
+  for select to authenticated using ((select private.is_admin()));
 drop policy if exists "collection events admin insert" on public.collection_events;
 create policy "collection events admin insert" on public.collection_events
   for insert to authenticated with check ((select public.is_admin()));
@@ -167,3 +167,58 @@ create policy "reward transactions admin insert" on public.reward_transactions
 insert into public.bins (bin_code, name)
 values ('BIN-01', 'Smart Bin 01'), ('BIN-02', 'Smart Bin 02')
 on conflict (bin_code) do nothing;
+
+
+-- GPS-free Wi-Fi fingerprint location estimation.
+alter table public.bins
+  add column if not exists estimated_latitude double precision,
+  add column if not exists estimated_longitude double precision,
+  add column if not exists location_confidence integer,
+  add column if not exists location_method text,
+  add column if not exists location_updated_at timestamptz;
+
+create table if not exists public.wifi_reference_points (
+  id uuid primary key default gen_random_uuid(),
+  label text not null check (char_length(label) between 2 and 80),
+  latitude double precision not null check (latitude between -90 and 90),
+  longitude double precision not null check (longitude between -180 and 180),
+  created_by uuid references auth.users(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.wifi_fingerprint_samples (
+  id bigint generated always as identity primary key,
+  reference_point_id uuid not null references public.wifi_reference_points(id) on delete cascade,
+  bssid text not null check (bssid ~* '^([0-9a-f]{2}:){5}[0-9a-f]{2}$'),
+  rssi integer not null check (rssi between -100 and -20),
+  captured_at timestamptz not null default now()
+);
+create index if not exists wifi_fingerprint_point_idx on public.wifi_fingerprint_samples(reference_point_id, bssid);
+
+create table if not exists public.bin_wifi_observations (
+  id bigint generated always as identity primary key,
+  bin_id uuid not null references public.bins(id) on delete cascade,
+  bssid text not null check (bssid ~* '^([0-9a-f]{2}:){5}[0-9a-f]{2}$'),
+  rssi integer not null check (rssi between -100 and -20),
+  observed_at timestamptz not null default now()
+);
+create index if not exists bin_wifi_observations_latest_idx on public.bin_wifi_observations(bin_id, observed_at desc);
+
+alter table public.wifi_reference_points enable row level security;
+alter table public.wifi_fingerprint_samples enable row level security;
+alter table public.bin_wifi_observations enable row level security;
+
+revoke all on public.wifi_reference_points, public.wifi_fingerprint_samples, public.bin_wifi_observations from anon, authenticated;
+grant select, insert, update, delete on public.wifi_reference_points to authenticated;
+grant select on public.wifi_fingerprint_samples, public.bin_wifi_observations to authenticated;
+grant usage, select on sequence public.wifi_fingerprint_samples_id_seq, public.bin_wifi_observations_id_seq to authenticated;
+
+drop policy if exists "wifi reference admin manage" on public.wifi_reference_points;
+create policy "wifi reference admin manage" on public.wifi_reference_points
+for all to authenticated using ((select private.is_admin())) with check ((select private.is_admin()));
+drop policy if exists "wifi samples admin read" on public.wifi_fingerprint_samples;
+create policy "wifi samples admin read" on public.wifi_fingerprint_samples
+for select to authenticated using ((select private.is_admin()));
+drop policy if exists "bin wifi observations admin read" on public.bin_wifi_observations;
+create policy "bin wifi observations admin read" on public.bin_wifi_observations
+for select to authenticated using ((select private.is_admin()));
