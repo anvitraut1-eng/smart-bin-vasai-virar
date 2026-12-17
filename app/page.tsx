@@ -10,7 +10,7 @@ import { supabase } from "@/lib/supabase";
 
 const MapView = dynamic(() => import("./map-view"), { ssr: false, loading: () => <div className="map-loading">Loading map…</div> });
 
-type Bin = { id: string; bin_code: string; name: string; latitude: number | null; longitude: number | null; location_label: string | null; fill_percent: number | null; battery_percent: number | null; rssi: number | null; received_at: string | null };
+type Bin = { id: string; bin_code: string; name: string; latitude: number | null; longitude: number | null; estimated_latitude?: number | null; estimated_longitude?: number | null; location_confidence?: number | null; location_method?: string | null; location_updated_at?: string | null; location_label: string | null; fill_percent: number | null; battery_percent: number | null; rssi: number | null; received_at: string | null };
 type Reading = { bin_id: string; fill_percent: number; received_at: string };
 type Reward = { points: number; reason: string; created_at: string };
 type Person = { id: string; display_name: string | null };
@@ -80,7 +80,7 @@ export default function Home() {
     setLoading(true); setError("");
     try {
       const { data: binRows, error: binError } = await supabase.from("bins")
-        .select("id,bin_code,name,latitude,longitude,location_label").eq("is_active", true).order("bin_code");
+        .select("id,bin_code,name,latitude,longitude,estimated_latitude,estimated_longitude,location_confidence,location_method,location_updated_at,location_label").eq("is_active", true).order("bin_code");
       if (binError) throw binError;
       const ids = (binRows ?? []).map((b: any) => b.id);
       const { data: readings, error: readingError } = ids.length
