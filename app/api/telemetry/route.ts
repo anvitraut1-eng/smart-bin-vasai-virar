@@ -36,7 +36,7 @@ export async function POST(req: NextRequest) {
       typeof data.fill_percent !== "number" || !Number.isFinite(data.fill_percent) || data.fill_percent < 0 || data.fill_percent > 100 ||
       !optionalNumber(data.distance_cm, 0, 10000) ||
       !optionalNumber(data.battery_percent, 0, 100) ||
-      !optionalNumber(data.rssi, -200, 0) ||
+      !optionalNumber(data.rssi, -200, 0) || (data.rssi !== undefined && data.rssi !== null && !Number.isInteger(data.rssi)) ||
       !optionalNumber(data.snr, -50, 50)) {
     return NextResponse.json({ error: "Invalid telemetry. Check bin_code, fill_percent, distance_cm, battery_percent, RSSI and SNR ranges." }, { status: 400 });
   }
