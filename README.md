@@ -96,3 +96,11 @@ The live database has six public tables: `profiles`, `bins`, `telemetry`, `gatew
 ## Security
 - Never expose the service-role key or gateway token in browser code, public repository files, screenshots or messages.
 - Rotate any secret that has been pasted into a chat or otherwise exposed.
+
+
+## GPS-free Wi-Fi location estimation
+The web app includes an administrator-only **Wi-Fi location setup** page. Add known reference points with their map coordinates, then collect Wi-Fi fingerprints at those points. The ESP32 scan payload contains BSSID and RSSI pairs only; raw SSID names are not stored. The gateway forwards the scan over the existing LoRa link.
+
+The telemetry endpoint accepts an optional `wifi_networks` array (up to 20 entries), where each item is `{ "bssid": "aa:bb:cc:dd:ee:ff", "rssi": -62 }`. During calibration it also accepts `calibration_point_id` (the reference-point UUID). During normal operation omit that field and the server compares the scan with stored reference fingerprints. A match requires at least three shared access points and an average RSSI difference no greater than 25 dB. The resulting map marker is explicitly approximate and is kept separately from verified installation coordinates.
+
+This is fingerprint matching, not GPS or true LoRa triangulation. LoRa RSSI/SNR are retained as link diagnostics; they do not independently produce coordinates. Accuracy depends on stable access points, repeated calibration samples and the environment. If no good match exists, the dashboard leaves the estimate blank rather than inventing a position.
