@@ -38,6 +38,8 @@ export default function Home() {
   const [loading, setLoading] = useState(false);
   const [updated, setUpdated] = useState<Date | null>(null);
   const [error, setError] = useState("");
+  const [userPosition, setUserPosition] = useState<{latitude:number;longitude:number}|null>(null);
+  const [locationMessage, setLocationMessage] = useState("");
 
   useEffect(() => {
     const updateOnline = () => setOnline(navigator.onLine);
@@ -154,6 +156,18 @@ export default function Home() {
   const chartPoints = chartReadings.map((r, i) => `${chartReadings.length <= 1 ? 50 : i * 100 / (chartReadings.length - 1)},${90 - r.fill_percent * 0.8}`).join(" ");
   const stamp = updated?.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }) ?? "—";
 
+  function findNearbyBins() {
+    if (!navigator.geolocation) { setLocationMessage("Location is not supported by this browser."); return; }
+    setLocationMessage("Finding your location…");
+    navigator.geolocation.getCurrentPosition(
+      position => {
+        setUserPosition({ latitude: position.coords.latitude, longitude: position.coords.longitude });
+        setLocationMessage("Your location is shown on this map only; it is not saved.");
+      },
+      () => setLocationMessage("Location permission was unavailable. You can still browse registered bins."),
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+    );
+  }
   async function signOut() {
     if (supabase) await supabase.auth.signOut();
     router.replace("/login");
@@ -192,7 +206,7 @@ export default function Home() {
     <section className="citizen-content">
       <div className="citizen-welcome"><div><p className="eyebrow">VASAI–VIRAR · COMMUNITY NETWORK</p><h1>Small actions. Cleaner streets.</h1><p>Check registered smart bins and keep track of your verified community reward points.</p></div><div className="points-card"><Sparkles size={20}/><span>YOUR POINT BALANCE</span><b>{rewardBalance.toLocaleString("en-IN")}</b><small>POINTS</small></div></div>
       <div className="citizen-stats"><div className="stat-card"><span>REGISTERED BINS</span><b>{bins.length} / 2</b></div><div className="stat-card"><span>NETWORK STATUS</span><b>{gatewayOnline ? "Online" : "No recent heartbeat"}</b></div><div className="stat-card"><span>DATA CONNECTION</span><b>{connected ? "Connected" : "Unavailable"}</b></div></div>
-      <div className="panel citizen-map"><div className="panel-heading"><div><h3>Registered smart bins</h3><p>Only verified installation coordinates are shown.</p></div><button className="icon-button" onClick={()=>void refresh()} aria-label="Refresh"><RefreshCw size={16}/></button></div><MapView bins={bins as any} demo={false}/></div>
+      <div className="panel citizen-map"><div className="panel-heading"><div><h3>Registered smart bins</h3><p>Only verified installation coordinates are shown.</p></div><div className="citizen-map-actions"><button className="text-button" onClick={findNearbyBins}><MapPin size={13}/> Find nearby</button><button className="icon-button" onClick={()=>void refresh()} aria-label="Refresh"><RefreshCw size={16}/></button></div></div><MapView bins={bins as any} demo={false} userPosition={userPosition}/>{locationMessage&&<p className="empty-note">{locationMessage}</p>}</div>
       <div className="citizen-columns"><section className="panel"><div className="panel-heading"><div><h3>Bin status</h3><p>Most recent sensor reading, if available.</p></div></div>{bins.map(bin=><div className="citizen-bin" key={bin.id}><div><b>{bin.bin_code}</b><span>{bin.location_label || "Location not published yet"}</span></div><strong>{bin.fill_percent === null ? "Awaiting data" : `${Math.round(bin.fill_percent)}% full`}</strong></div>)}</section><section className="panel"><div className="panel-heading"><div><h3>Your reward history</h3><p>Points credited by the project operator.</p></div></div>{rewards.length ? rewards.map((r,i)=><div className="ledger-row" key={i}><div><b>{r.reason}</b><span>{dateTime(r.created_at)}</span></div><strong className={r.points>0?"good-text":"warn-text"}>{r.points>0?"+":""}{r.points} pts</strong></div>) : <p className="empty-note">No reward transactions yet. Points will appear here after a verified contribution is recorded.</p>}</section></div>
       <p className="citizen-foot">CleanLoop · Vasai–Virar · {online ? "You are online" : "Offline — showing the last loaded view"} <span>Updated {stamp}</span></p>
     </section>
