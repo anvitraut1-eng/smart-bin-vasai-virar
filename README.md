@@ -1,20 +1,52 @@
 # CleanLoop — Smart Bin Vasai–Virar
 
-A responsive, offline-tolerant dashboard for a two-bin LoRa smart-bin network.
+CleanLoop is the web control plane for a two-bin LoRa smart-waste network.
 
-## Hardware architecture
-- **Bin 01 + Bin 02:** ESP32 DevKit V1 + SX1278 RA-02 each.
+## Fixed hardware architecture
+- **Bin 01:** ESP32 DevKit V1 + SX1278 RA-02.
+- **Bin 02:** ESP32 DevKit V1 + SX1278 RA-02.
 - **Gateway:** NodeMCU ESP8266 + SX1278 RA-02.
-- No ESP32-CAM and no third bin.
-- Target LoRa link distance: 100 m (actual range depends on antenna, placement and local conditions).
+- Exactly two bins and three RA-02 modules. ESP32-CAM is not part of this build.
+- Target radio distance: 100 m; actual range depends on antenna, mounting, obstructions and local radio conditions.
+- Bin nodes communicate over LoRa; they do not require Wi-Fi to measure and transmit sensor readings.
 
-## Stack
-Next.js 15, React 19, Supabase, Leaflet / OpenStreetMap, Vercel.
+## Application stack
+- Next.js 15 / React 19 / TypeScript
+- Supabase Auth + Postgres + Row Level Security + Realtime
+- Leaflet / OpenStreetMap
+- Vercel deployment
+- Installable web app shell with offline fallback and cached static assets
 
-## Run locally
+## Production features
+- Email/password sign-in and civilian registration.
+- Separate citizen and administrator portals, selected by the protected `profiles.role` value.
+- Real registered-bin locations and telemetry only; no generated demo readings.
+- Gateway heartbeat and radio diagnostics.
+- Recent telemetry history based on actual database records.
+- Administrator collection log and reward-point crediting.
+- Citizen's own reward balance and ledger.
+- Admin-only GPS editing, collection records and reward credits enforced by RLS.
+- Gateway ingestion endpoint validates packet fields and authenticates with a server-only token.
+
+## First administrator setup
+1. Register the administrator account through `/login`.
+2. In Supabase Dashboard → SQL Editor, run the statement below after replacing the email with the exact address used for that account:
+   ```sql
+   update public.profiles p
+   set role = 'admin'
+   from auth.users u
+   where p.id = u.id
+     and lower(u.email) = lower('REPLACE_WITH_ADMIN_EMAIL');
+   ```
+3. Sign out and sign back in. The admin portal will now load.
+4. Do not give administrator privileges to ordinary civilian accounts.
+
+New signups default to `civilian`. The browser cannot change its own role. The admin authorization helper is kept in the non-exposed `private` schema.
+
+## Local development
 1. Install Node.js 20.9+.
 2. Copy `.env.example` to `.env.local`.
-3. Add the Supabase URL and publishable/anon key. For gateway ingestion also add the service-role key and a long random gateway token.
+3. Add the Supabase URL and publishable key. For gateway ingestion, add the server-only service key and a long random gateway token.
 4. Run:
    ```bash
    npm install
@@ -22,19 +54,14 @@ Next.js 15, React 19, Supabase, Leaflet / OpenStreetMap, Vercel.
    ```
 5. Open http://localhost:3000.
 
-The dashboard includes demo data when Supabase browser credentials are not configured. Live readings appear when the gateway posts telemetry.
-
-## Deploy to Vercel
-1. Open https://vercel.com/new and import `anvitraut1-eng/smart-bin-vasai-virar`.
-2. Framework preset: Next.js. Keep the default build command (`npm run build`).
-3. Add the environment variables below before deploying.
-
 ## Vercel environment variables
-Set these in Project → Settings → Environment Variables:
+Set all environments as appropriate in Project → Settings → Environment Variables:
 - `NEXT_PUBLIC_SUPABASE_URL`
-- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-- `SUPABASE_SERVICE_ROLE_KEY` (server only; never prefix with NEXT_PUBLIC)
-- `GATEWAY_INGEST_TOKEN`
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY` — Supabase publishable key (browser-safe).
+- `SUPABASE_SERVICE_ROLE_KEY` — server only. Never prefix with `NEXT_PUBLIC_`, commit it, or put it in client code.
+- `GATEWAY_INGEST_TOKEN` — long random gateway-to-server authentication token.
+
+After changing environment variables, redeploy the project.
 
 ## Gateway HTTP contract
 POST to `/api/telemetry` with header `x-gateway-token: <GATEWAY_INGEST_TOKEN>` and JSON:
@@ -48,12 +75,24 @@ POST to `/api/telemetry` with header `x-gateway-token: <GATEWAY_INGEST_TOKEN>` a
   "snr": 7.5
 }
 ```
-Use `BIN-02` for the second bin. The gateway should send one payload per received LoRa packet. Keep the service-role key on the server only.
+Use `BIN-02` for the second node. Send one packet per received LoRa reading. Accepted ranges are checked by the API. The service key stays on the server.
 
 ## Database
-The Supabase project has tables for profiles, bins, telemetry, gateway status, collection events and reward transactions. See `supabase/schema.sql` for the reproducible schema. Row Level Security is enabled. The public dashboard uses read-only access; privileged writes are handled by the server route.
+The live database has six public tables: `profiles`, `bins`, `telemetry`, `gateway_status`, `collection_events`, and `reward_transactions`. RLS is enabled on all six. Public access is read-only for bin positions, sensor telemetry and gateway status; profiles, collection events and reward records are restricted to their intended signed-in users/admins. See `supabase/schema.sql` for the schema and policy definitions.
 
-## Notes
-- Bin coordinates are intentionally left blank until the real installation locations are known. Add coordinates in the admin workflow / Supabase table before relying on the nearby map.
-- Demo mode is clearly labelled and does not pretend to be live device data.
-- UPI payouts are not implemented. Keep rewards as points until an authorized, compliant payout flow is designed; never store UPI PINs or payment credentials in this app.
+## Hardware values still required before a real field test
+- Enter the real latitude/longitude and location label for BIN-01 and BIN-02 in the admin portal.
+- Confirm the exact fill sensor and other sensor pin wiring on each ESP32 node before flashing firmware.
+- Configure the NodeMCU gateway's Wi-Fi and gateway token in its firmware. Keep the token private.
+- Test the LoRa link at the installation site before relying on the nominal 100 m target.
+
+## Offline behaviour and limitations
+- The ESP32 bin nodes communicate with the gateway over LoRa and can keep collecting measurements without internet.
+- The web app caches its shell and last successfully loaded page for offline access. Live database updates, account sign-in and cloud sync require connectivity.
+- This web deployment does not replace gateway firmware or a local laptop/phone relay. A full offline-to-cloud queue must be implemented in the gateway/bridge firmware before claiming reliable store-and-forward.
+- Coordinates remain blank until the actual installation points are supplied; no locations are fabricated.
+- Rewards are points only. No UPI payout integration is enabled.
+
+## Security
+- Never expose the service-role key or gateway token in browser code, public repository files, screenshots or messages.
+- Rotate any secret that has been pasted into a chat or otherwise exposed.
