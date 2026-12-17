@@ -24,6 +24,11 @@ Next.js 15, React 19, Supabase, Leaflet / OpenStreetMap, Vercel.
 
 The dashboard includes demo data when Supabase browser credentials are not configured. Live readings appear when the gateway posts telemetry.
 
+## Deploy to Vercel
+1. Open https://vercel.com/new and import `anvitraut1-eng/smart-bin-vasai-virar`.
+2. Framework preset: Next.js. Keep the default build command (`npm run build`).
+3. Add the environment variables below before deploying.
+
 ## Vercel environment variables
 Set these in Project → Settings → Environment Variables:
 - `NEXT_PUBLIC_SUPABASE_URL`
