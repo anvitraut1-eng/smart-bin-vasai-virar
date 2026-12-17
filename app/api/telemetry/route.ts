@@ -65,7 +65,7 @@ export async function POST(req: NextRequest) {
   });
   if (telemetryError) return NextResponse.json({ error: "Could not store telemetry" }, { status: 500 });
 
-  let estimate: { latitude: number; longitude: number; confidence: number; reference_label: string } | null = null;
+  let estimate: { latitude: number; longitude: number; match_score: number; reference_label: string } | null = null;
   if (networks.length && !calibrationId) {
     const { data: points } = await db.from("wifi_reference_points").select("id,label,latitude,longitude");
     const { data: samples } = await db.from("wifi_fingerprint_samples").select("reference_point_id,bssid,rssi");
@@ -85,11 +85,11 @@ export async function POST(req: NextRequest) {
     }).filter((x) => x.matches >= 3).sort((a,b) => a.score-b.score);
     const best = candidates[0];
     if (best && best.score <= 25) {
-      const confidence = Math.max(1, Math.min(95, Math.round(100 - best.score * 3)));
-      estimate = { latitude: Number(best.point.latitude), longitude: Number(best.point.longitude), confidence, reference_label: best.point.label };
+      const match_score = Math.max(1, Math.min(95, Math.round(100 - best.score * 3)));
+      estimate = { latitude: Number(best.point.latitude), longitude: Number(best.point.longitude), match_score, reference_label: best.point.label };
       await db.from("bins").update({
         estimated_latitude: estimate.latitude, estimated_longitude: estimate.longitude,
-        location_confidence: confidence, location_method: "wifi_fingerprint", location_updated_at: new Date().toISOString()
+        location_match_score: match_score, location_method: "wifi_fingerprint", location_updated_at: new Date().toISOString()
       }).eq("id", bin.id);
     }
   }
