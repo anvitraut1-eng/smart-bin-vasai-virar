@@ -4,6 +4,7 @@ import { MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { useEffect } from "react";
+import { MapPin } from "lucide-react";
 
 type Bin = { id:string; bin_code:string; name:string; latitude:number|null; longitude:number|null; fill_percent:number; location_label:string|null };
 const binIcon = (level:number) => L.divIcon({
