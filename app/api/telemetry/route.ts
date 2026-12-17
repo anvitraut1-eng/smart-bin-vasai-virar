@@ -37,6 +37,11 @@ export async function POST(req: NextRequest) {
     !n || typeof n !== "object" || !bssidPattern.test(String((n as Record<string, unknown>).bssid ?? "")) ||
     !validNumber((n as Record<string, unknown>).rssi, -100, -20) || !Number.isInteger((n as Record<string, unknown>).rssi)
   )) return NextResponse.json({ error: "wifi_networks must contain at most 20 {bssid,rssi} observations." }, { status: 400 });
+  const fillPercent = data.fill_percent as number;
+  const distanceCm = data.distance_cm == null ? null : data.distance_cm as number;
+  const batteryPercent = data.battery_percent == null ? null : data.battery_percent as number;
+  const loraRssi = data.rssi == null ? null : data.rssi as number;
+  const loraSnr = data.snr == null ? null : data.snr as number;
   const calibrationId = data.calibration_point_id;
   if (calibrationId !== undefined && (typeof calibrationId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(calibrationId))) {
     return NextResponse.json({ error: "Invalid calibration_point_id." }, { status: 400 });
@@ -60,8 +65,8 @@ export async function POST(req: NextRequest) {
   }
 
   const { error: telemetryError } = await db.from("telemetry").insert({
-    bin_id: bin.id, fill_percent: data.fill_percent, distance_cm: data.distance_cm ?? null,
-    battery_percent: data.battery_percent ?? null, rssi: data.rssi ?? null, snr: data.snr ?? null
+    bin_id: bin.id, fill_percent: fillPercent, distance_cm: distanceCm,
+    battery_percent: batteryPercent, rssi: loraRssi, snr: loraSnr
   });
   if (telemetryError) return NextResponse.json({ error: "Could not store telemetry" }, { status: 500 });
 
@@ -94,7 +99,7 @@ export async function POST(req: NextRequest) {
     }
   }
   const { error: gatewayError } = await db.from("gateway_status").upsert({
-    gateway_code: "GATEWAY-01", online: true, rssi: data.rssi ?? null, snr: data.snr ?? null,
+    gateway_code: "GATEWAY-01", online: true, rssi: loraRssi, snr: loraSnr,
     last_seen_at: new Date().toISOString(),
     details: { last_bin_code: data.bin_code, transport: "LoRa SX1278", wifi_network_count: networks.length, calibration_mode: Boolean(calibrationId) }
   }, { onConflict: "gateway_code" });
