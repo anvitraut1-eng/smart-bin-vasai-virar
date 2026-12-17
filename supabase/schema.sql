@@ -173,7 +173,7 @@ on conflict (bin_code) do nothing;
 alter table public.bins
   add column if not exists estimated_latitude double precision,
   add column if not exists estimated_longitude double precision,
-  add column if not exists location_confidence integer,
+  add column if not exists location_match_score integer,
   add column if not exists location_method text,
   add column if not exists location_updated_at timestamptz;
 
