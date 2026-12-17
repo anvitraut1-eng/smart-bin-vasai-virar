@@ -7,6 +7,8 @@
 #define BIN_CODE "BIN-01"
 #define LORA_FREQUENCY 433E6
 #define BIN_DEPTH_CM 100.0f
+// During Wi-Fi calibration, paste the reference-point UUID here; otherwise leave empty.
+#define CALIBRATION_POINT_ID ""
 #define SEND_INTERVAL_MS 60000UL
 #define WIFI_SCAN_INTERVAL_MS 300000UL
 #define ACK_WAIT_MS 2500UL
@@ -73,7 +75,7 @@ void sendReading() {
   int fill=fillPercent(d); uint32_t seq=++sequenceNumber;
   // SB1|bin|sequence|fill|distance|BSSID=RSSI;BSSID=RSSI
   String msg="SB1|"+String(BIN_CODE)+"|"+String(seq)+"|"+
-    String(fill)+"|"+String(d,1)+"|"+wifiFingerprint;
+    String(fill)+"|"+String(d,1)+"|"+wifiFingerprint+"|"+String(CALIBRATION_POINT_ID);
   bool ack=false;
   for(int tries=0;tries<3 && !ack;tries++){
     LoRa.beginPacket();LoRa.print(msg);LoRa.endPacket();
