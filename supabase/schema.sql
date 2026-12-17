@@ -82,21 +82,23 @@ create trigger on_auth_user_created after insert on auth.users
 for each row execute procedure public.handle_new_user();
 
 -- Helper used only by signed-in RLS policies. It accepts no caller-supplied user ID.
-create or replace function public.is_admin()
+create schema if not exists private;
+revoke all on schema private from public, anon;
+grant usage on schema private to authenticated;
+create or replace function private.is_admin()
 returns boolean
 language sql
 stable
 security definer
 set search_path = ''
-as $$
+as $
   select exists (
     select 1 from public.profiles
     where id = (select auth.uid()) and role = 'admin'
   );
-$$;
-revoke all on function public.is_admin() from public;
-revoke execute on function public.is_admin() from anon;
-grant execute on function public.is_admin() to authenticated;
+$;
+revoke all on function private.is_admin() from public, anon;
+grant execute on function private.is_admin() to authenticated;
 
 alter table public.profiles enable row level security;
 alter table public.bins enable row level security;
@@ -125,7 +127,7 @@ create policy "profiles update own display name" on public.profiles
   with check ((select auth.uid()) = id);
 drop policy if exists "profiles admin read" on public.profiles;
 create policy "profiles admin read" on public.profiles
-  for select to authenticated using ((select public.is_admin()));
+  for select to authenticated using ((select private.is_admin()));
 
 drop policy if exists "bins readable" on public.bins;
 create policy "bins readable" on public.bins
@@ -133,7 +135,7 @@ create policy "bins readable" on public.bins
 drop policy if exists "bins admin update" on public.bins;
 create policy "bins admin update" on public.bins
   for update to authenticated using ((select public.is_admin()))
-  with check ((select public.is_admin()));
+  with check ((select private.is_admin()));
 
 drop policy if exists "telemetry readable" on public.telemetry;
 create policy "telemetry readable" on public.telemetry
