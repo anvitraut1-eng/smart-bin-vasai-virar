@@ -152,17 +152,17 @@ create policy "collection events admin read" on public.collection_events
   for select to authenticated using ((select private.is_admin()));
 drop policy if exists "collection events admin insert" on public.collection_events;
 create policy "collection events admin insert" on public.collection_events
-  for insert to authenticated with check ((select public.is_admin()));
+  for insert to authenticated with check ((select private.is_admin()));
 
 drop policy if exists "users read own rewards" on public.reward_transactions;
 create policy "users read own rewards" on public.reward_transactions
   for select to authenticated using ((select auth.uid()) = user_id);
 drop policy if exists "reward transactions admin read" on public.reward_transactions;
 create policy "reward transactions admin read" on public.reward_transactions
-  for select to authenticated using ((select public.is_admin()));
+  for select to authenticated using ((select private.is_admin()));
 drop policy if exists "reward transactions admin insert" on public.reward_transactions;
 create policy "reward transactions admin insert" on public.reward_transactions
-  for insert to authenticated with check ((select public.is_admin()));
+  for insert to authenticated with check ((select private.is_admin()));
 
 insert into public.bins (bin_code, name)
 values ('BIN-01', 'Smart Bin 01'), ('BIN-02', 'Smart Bin 02')
