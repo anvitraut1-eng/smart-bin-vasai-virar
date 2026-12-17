@@ -131,14 +131,15 @@ export default function Home() {
   useEffect(() => {
     if (!authReady || !user) return;
     void refresh();
-    if (!supabase) return;
-    const channel = supabase.channel("cleanloop-live")
+    const client = supabase;
+    if (!client) return;
+    const channel = client.channel("cleanloop-live")
       .on("postgres_changes", { event: "*", schema: "public", table: "telemetry" }, () => void refresh())
       .on("postgres_changes", { event: "*", schema: "public", table: "bins" }, () => void refresh())
       .on("postgres_changes", { event: "*", schema: "public", table: "gateway_status" }, () => void refresh())
       .subscribe();
     const interval = window.setInterval(() => void refresh(), 30000);
-    return () => { window.clearInterval(interval); void supabase.removeChannel(channel); };
+    return () => { window.clearInterval(interval); void client.removeChannel(channel); };
   }, [authReady, user, refresh]);
 
   useEffect(() => {
