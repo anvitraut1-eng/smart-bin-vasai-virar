@@ -6,7 +6,7 @@ import "leaflet/dist/leaflet.css";
 import { useEffect } from "react";
 import { MapPin } from "lucide-react";
 
-type Bin = { id:string; bin_code:string; name:string; latitude:number|null; longitude:number|null; fill_percent:number; location_label:string|null };
+type Bin = { id:string; bin_code:string; name:string; latitude:number|null; longitude:number|null; fill_percent:number|null; location_label:string|null };
 const binIcon = (level:number) => L.divIcon({
   className: "cleanloop-marker-wrap",
   html: `<div class="cleanloop-marker ${level>=80?"marker-alert":level>=60?"marker-warn":"marker-ok"}"><span></span></div>`,
