@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import ServiceWorkerRegister from "./sw-register";
 
@@ -7,8 +7,10 @@ export const metadata: Metadata = {
   description: "Authenticated smart-bin monitoring and community rewards for Vasai–Virar.",
   manifest: "/manifest.webmanifest",
   applicationName: "CleanLoop",
-  themeColor: "#3b8056"
+  icons: { icon: "/icon.svg" }
 };
+
+export const viewport: Viewport = { themeColor: "#3b8056" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return <html lang="en"><body><ServiceWorkerRegister />{children}</body></html>;
