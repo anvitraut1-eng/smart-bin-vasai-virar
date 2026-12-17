@@ -33,6 +33,7 @@ export default function Home() {
   const [awardReason, setAwardReason] = useState("Verified community contribution");
   const [gatewayOnline, setGatewayOnline] = useState(false);
   const [lastGateway, setLastGateway] = useState<string | null>(null);
+  const [gatewayMetrics, setGatewayMetrics] = useState<{rssi:number|null;snr:number|null}>({rssi:null,snr:null});
   const [connected, setConnected] = useState(false);
   const [online, setOnline] = useState(true);
   const [loading, setLoading] = useState(false);
@@ -91,9 +92,10 @@ export default function Home() {
         return { ...b, fill_percent: r ? Number(r.fill_percent) : null, battery_percent: r?.battery_percent == null ? null : Number(r.battery_percent), rssi: r?.rssi ?? null, received_at: r?.received_at ?? null };
       }));
       setHistory([...(readings ?? [])].reverse().map((r: any) => ({ ...r, fill_percent: Number(r.fill_percent) })));
-      const { data: gw } = await supabase.from("gateway_status").select("online,last_seen_at").order("last_seen_at", { ascending: false }).limit(1).maybeSingle();
+      const { data: gw } = await supabase.from("gateway_status").select("online,last_seen_at,rssi,snr").order("last_seen_at", { ascending: false }).limit(1).maybeSingle();
       setGatewayOnline(Boolean(gw?.online && gw.last_seen_at && Date.now() - new Date(gw.last_seen_at).getTime() < 180000));
       setLastGateway(gw?.last_seen_at ?? null);
+      setGatewayMetrics({rssi:gw?.rssi ?? null,snr:gw?.snr == null ? null : Number(gw.snr)});
       const { data: rewardRows } = await supabase.from("reward_transactions").select("points,reason,created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(20);
       setRewards(rewardRows ?? []);
       if (role === "admin") {
@@ -117,6 +119,7 @@ export default function Home() {
             setHistory(snapshot.history);
             setGatewayOnline(Boolean(snapshot.gatewayOnline));
             setLastGateway(snapshot.lastGateway ?? null);
+            setGatewayMetrics(snapshot.gatewayMetrics ?? {rssi:null,snr:null});
           }
         }
       } catch { /* Ignore invalid or unavailable local cache. */ }
@@ -141,10 +144,10 @@ export default function Home() {
     if (!connected || !bins.length) return;
     try {
       localStorage.setItem("cleanloop-public-cache", JSON.stringify({
-        bins, history, gatewayOnline, lastGateway, savedAt: Date.now()
+        bins, history, gatewayOnline, lastGateway, gatewayMetrics, savedAt: Date.now()
       }));
     } catch { /* Storage may be unavailable or full; live dashboard still works. */ }
-  }, [connected, bins, history, gatewayOnline, lastGateway]);
+  }, [connected, bins, history, gatewayOnline, lastGateway, gatewayMetrics]);
 
   const average = useMemo(() => {
     const measured = bins.filter(b => b.fill_percent !== null);
@@ -238,7 +241,7 @@ export default function Home() {
         <div className="section-row"><div><h2>Network map</h2><p>Actual bin positions are shown once installation coordinates are saved.</p></div><span className="subtle-label">VASAI–VIRAR MUNICIPAL AREA</span></div>
         <div className="overview-grid">
           <div className="panel map-panel"><div className="panel-heading"><div><h3>Registered bin locations</h3><p>OpenStreetMap · verified coordinates only</p></div><span className="subtle-label">2 BINS MAX</span></div><MapView bins={bins as any} demo={false}/><div className="map-legend"><span><i className="legend-green"/> Normal</span><span><i className="legend-amber"/> Monitor</span><span><i className="legend-grey"/> Gateway</span></div></div>
-          <div className="panel network-panel" id="network"><div className="panel-heading"><div><h3>LoRa network</h3><p>Gateway diagnostics</p></div><span className={gatewayOnline?"online-tag":"offline-tag"}><i/>{gatewayOnline?"Operational":"Offline"}</span></div><div className="gateway-visual"><div className="gateway-rings"><div className="gateway-core"><Radio size={24}/></div></div><div className="gateway-name">GATEWAY-01</div><span className="gateway-caption">NodeMCU ESP8266 · SX1278</span></div><div className="network-metrics"><div><span>Last heartbeat</span><b>{minsAgo(lastGateway)===null?"No data":minsAgo(lastGateway)===0?"Just now":minsAgo(lastGateway)+" min ago"}</b></div><div><span>Target range</span><b>100 metres</b></div><div><span>Reporting bins</span><b>{bins.filter(b=>minsAgo(b.received_at)!==null&&minsAgo(b.received_at)!<3).length} / 2</b></div></div><div className="network-note"><Signal size={15}/><span>RSSI and SNR are taken from the latest received telemetry packets.</span></div></div>
+          <div className="panel network-panel" id="network"><div className="panel-heading"><div><h3>LoRa network</h3><p>Gateway diagnostics</p></div><span className={gatewayOnline?"online-tag":"offline-tag"}><i/>{gatewayOnline?"Operational":"Offline"}</span></div><div className="gateway-visual"><div className="gateway-rings"><div className="gateway-core"><Radio size={24}/></div></div><div className="gateway-name">GATEWAY-01</div><span className="gateway-caption">NodeMCU ESP8266 · SX1278</span></div><div className="network-metrics"><div><span>Last heartbeat</span><b>{minsAgo(lastGateway)===null?"No data":minsAgo(lastGateway)===0?"Just now":minsAgo(lastGateway)+" min ago"}</b></div><div><span>Gateway RSSI</span><b>{gatewayMetrics.rssi===null?"—":gatewayMetrics.rssi+" dBm"}</b></div><div><span>Gateway SNR</span><b>{gatewayMetrics.snr===null?"—":gatewayMetrics.snr+" dB"}</b></div><div><span>Reporting bins</span><b>{bins.filter(b=>minsAgo(b.received_at)!==null&&minsAgo(b.received_at)!<3).length} / 2</b></div></div><div className="network-note"><Signal size={15}/><span>RSSI and SNR are taken from the latest received telemetry packets.</span></div></div>
         </div>
         <div className="section-row bins-section" id="bins"><div><h2>Smart bin monitoring</h2><p>Sensor readings, device health and municipal collection actions.</p></div><span className="subtle-label">AUTO-REFRESH · 30 SEC</span></div>
         <div className="bin-grid">{bins.map(bin=>{const age=minsAgo(bin.received_at);const fill=bin.fill_percent;const level=fill===null?"unknown":fill>=80?"high":fill>=60?"medium":"low";return <article className="bin-card" key={bin.id}><div className="bin-card-top"><div className="bin-id"><div className="bin-icon"><Trash2 size={18}/></div><div><b>{bin.bin_code}</b><span>{bin.name}</span></div></div><span className={age!==null&&age<3?"device-online":"device-muted"}><i/>{age!==null&&age<3?"Reporting":"No recent data"}</span></div><div className="fill-line"><div><span>FILL CAPACITY</span><b className={level+"-text"}>{fill===null?"—":Math.round(fill)}<small>{fill===null?"":"%"}</small></b></div><div className="fill-bar"><i className={level==="unknown"?"low":level} style={{width:Math.max(0,Math.min(100,fill??0))+"%"}}/></div></div><div className="bin-details"><div><span><BatteryFull size={14}/> Battery</span><b>{bin.battery_percent===null?"—":Math.round(bin.battery_percent)+"%"}</b></div><div><span><Signal size={14}/> LoRa RSSI</span><b>{bin.rssi===null?"—":bin.rssi+" dBm"}</b></div><div><span><Clock3 size={14}/> Last update</span><b>{age===null?"No data":age===0?"Just now":age+" min ago"}</b></div></div><div className="bin-card-bottom"><span className={level==="high"?"priority-high":level==="medium"?"priority-medium":"priority-low"}><i/>{level==="high"?"Collection needed":level==="medium"?"Monitor closely":fill===null?"Awaiting sensor":"Normal level"}</span><div className="bin-actions"><button className="text-button" onClick={()=>void editLocation(bin)}><MapPin size={13}/> Set location</button><button className="arrow-button" onClick={()=>void recordCollection(bin)} title="Record collection"><CheckCircle2 size={15}/></button></div></div><small className="bin-location">{bin.location_label||"No installation location saved"}</small></article>})}</div>
