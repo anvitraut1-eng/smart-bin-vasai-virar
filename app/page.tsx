@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import type { User } from "@supabase/supabase-js";
 import dynamic from "next/dynamic";
 import { Activity, BatteryFull, Bell, CheckCircle2, Clock3, Leaf, LogOut, MapPin, Radio, RefreshCw, Recycle, ShieldCheck, Signal, Sparkles, Trash2, Wifi, WifiOff } from "lucide-react";
@@ -225,6 +226,7 @@ export default function Home() {
       <button className="nav-item active"><Activity size={18}/> Overview <span className="nav-pip"/></button>
       <button className="nav-item" onClick={()=>document.getElementById("bins")?.scrollIntoView({behavior:"smooth"})}><Trash2 size={18}/> Bin monitoring</button>
       <button className="nav-item" onClick={()=>document.getElementById("network")?.scrollIntoView({behavior:"smooth"})}><Radio size={18}/> Network health</button>
+      <Link className="nav-item" href="/location"><MapPin size={18}/> Wi-Fi location setup</Link>
       <button className="nav-item" onClick={()=>document.getElementById("rewards")?.scrollIntoView({behavior:"smooth"})}><Sparkles size={18}/> Rewards management</button>
       <div className="sidebar-bottom"><div className="help-card"><div className="help-icon"><Leaf size={17}/></div><b>Municipal operator</b><p>Manage the two-bin LoRa network and community rewards.</p><span>PROJECT CLEANLOOP · 2026</span></div><div className="profile-row"><div className="avatar">{profileName.slice(0,1).toUpperCase()}</div><div><b>{profileName}</b><span>Administrator</span></div><button className="more" onClick={signOut} aria-label="Sign out"><LogOut size={15}/></button></div></div>
     </aside>
