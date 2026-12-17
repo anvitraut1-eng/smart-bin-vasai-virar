@@ -85,4 +85,11 @@ The three sketches use matching settings: 433 MHz, SF7, 125 kHz bandwidth, codin
 
 - HC-SR04 ECHO is 5V logic. A divider or level shifter is required before ESP32 GPIO4.
 - Set bin depth accurately or fill percentage will be inaccurate.
+
+## Wi-Fi fingerprint calibration
+1. Sign in as the project admin and open the Wi-Fi location setup page.
+2. Create a reference point and copy its UUID.
+3. Put that UUID in CALIBRATION_POINT_ID in the bin_node.ino sketch for the bin being calibrated, then upload that sketch. Leave it as an empty string for normal operation.
+4. Collect calibration scans at that reference point, then clear CALIBRATION_POINT_ID and upload again for normal operation.
+5. Repeat at each reference point. The gateway forwards the UUID to the API so calibration scans are stored as reference samples.
 - Keep RA-02 wiring short, power stable, and do not hot-plug the radio.
