@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import type { User } from "@supabase/supabase-js";
 import dynamic from "next/dynamic";
-import { Activity, BatteryFull, Bell, CheckCircle2, Clock3, Leaf, LogOut, MapPin, Radio, RefreshCw, Recycle, ShieldCheck, Signal, Sparkles, Trash2, Wifi, WifiOff } from "lucide-react";
+import { Activity, BatteryFull, Bell, CheckCircle2, Clock3, Leaf, LogOut, MapPin, Moon, Radio, RefreshCw, Recycle, ShieldCheck, Signal, Sparkles, Sun, Trash2, Wifi, WifiOff } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 
 const MapView = dynamic(() => import("./map-view"), { ssr: false, loading: () => <div className="map-loading">Loading map…</div> });
@@ -42,6 +42,21 @@ export default function Home() {
   const [error, setError] = useState("");
   const [userPosition, setUserPosition] = useState<{latitude:number;longitude:number}|null>(null);
   const [locationMessage, setLocationMessage] = useState("");
+  const [darkMode, setDarkMode] = useState(false);
+
+  useEffect(() => {
+    const saved = localStorage.getItem("swacchconnect-theme");
+    const dark = saved === "dark";
+    setDarkMode(dark);
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+  }, []);
+
+  function toggleTheme() {
+    const next = !darkMode;
+    setDarkMode(next);
+    document.documentElement.dataset.theme = next ? "dark" : "light";
+    localStorage.setItem("swacchconnect-theme", next ? "dark" : "light");
+  }
 
   useEffect(() => {
     const updateOnline = () => setOnline(navigator.onLine);
@@ -208,7 +223,7 @@ export default function Home() {
   if (!authReady || !user) return <main className="auth-shell"><section className="auth-card"><div className="brand-mark"><Recycle size={22}/></div><h1>Loading SwacchConnect…</h1><p>Checking your secure session.</p></section></main>;
 
   if (role === "civilian") return <main className="citizen-shell">
-    <header className="citizen-top"><div className="auth-brand"><div className="brand-mark"><Recycle size={20}/></div><div><b>SwacchConnect</b><span>COMMUNITY DASHBOARD</span></div></div><div className="citizen-user"><span>{profileName}</span><button className="icon-button" onClick={signOut} aria-label="Sign out"><LogOut size={17}/></button></div></header>
+    <header className="citizen-top"><div className="auth-brand"><div className="brand-mark"><Recycle size={20}/></div><div><b>SwacchConnect</b><span>COMMUNITY DASHBOARD</span></div></div><div className="citizen-user"><span>{profileName}</span><button className="icon-button" onClick={toggleTheme} aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"} title={darkMode ? "Light mode" : "Dark mode"}>{darkMode ? <Sun size={17}/> : <Moon size={17}/>}</button><button className="icon-button" onClick={signOut} aria-label="Sign out"><LogOut size={17}/></button></div></header>
     <section className="citizen-content">
       <div className="citizen-welcome"><div><p className="eyebrow">VASAI–VIRAR · COMMUNITY NETWORK</p><h1>Small actions. Cleaner streets.</h1><p>Check registered smart bins and keep track of your verified community reward points.</p></div><div className="points-card"><Sparkles size={20}/><span>YOUR POINT BALANCE</span><b>{rewardBalance.toLocaleString("en-IN")}</b><small>POINTS</small></div></div>
       <div className="citizen-stats"><div className="stat-card"><span>REGISTERED BINS</span><b>{bins.length} / 2</b></div><div className="stat-card"><span>NETWORK STATUS</span><b>{gatewayOnline ? "Online" : "No recent heartbeat"}</b></div><div className="stat-card"><span>DATA CONNECTION</span><b>{connected ? "Connected" : "Unavailable"}</b></div></div>
@@ -231,7 +246,7 @@ export default function Home() {
       <div className="sidebar-bottom"><div className="help-card"><div className="help-icon"><Leaf size={17}/></div><b>Municipal operator</b><p>Manage the two-bin LoRa network and community rewards.</p><span>PROJECT SWACCHCONNECT · 2026</span></div><div className="profile-row"><div className="avatar">{profileName.slice(0,1).toUpperCase()}</div><div><b>{profileName}</b><span>Administrator</span></div><button className="more" onClick={signOut} aria-label="Sign out"><LogOut size={15}/></button></div></div>
     </aside>
     <section className="main">
-      <header className="topbar"><div className="crumb"><span>Admin</span><b>/</b> Overview</div><div className="top-actions"><span className={connected?"live-pill":"demo-pill"}><i/>{connected?"DATABASE CONNECTED":"DATABASE UNAVAILABLE"}</span><span className="subtle-label">{online?<Wifi size={13}/> : <WifiOff size={13}/>} {online?"ONLINE":"OFFLINE"}</span><button className="icon-button" aria-label="Refresh" onClick={()=>void refresh()}><RefreshCw size={17} className={loading?"spin":""}/></button><button className="icon-button" aria-label="Sign out" onClick={signOut}><LogOut size={17}/></button></div></header>
+      <header className="topbar"><div className="crumb"><span>Admin</span><b>/</b> Overview</div><div className="top-actions"><span className={connected?"live-pill":"demo-pill"}><i/>{connected?"DATABASE CONNECTED":"DATABASE UNAVAILABLE"}</span><span className="subtle-label">{online?<Wifi size={13}/> : <WifiOff size={13}/>} {online?"ONLINE":"OFFLINE"}</span><button className="icon-button" aria-label="Refresh" onClick={()=>void refresh()}><RefreshCw size={17} className={loading?"spin":""}/></button><button className="icon-button" onClick={toggleTheme} aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"} title={darkMode ? "Light mode" : "Dark mode"}>{darkMode ? <Sun size={17}/> : <Moon size={17}/>}</button><button className="icon-button" aria-label="Sign out" onClick={signOut}><LogOut size={17}/></button></div></header>
       <div className="content">
         <div className="page-heading"><div><div className="eyebrow"><span className="eyebrow-line"/> MUNICIPAL WASTE INTELLIGENCE</div><h1>Network overview<span className="heading-dot">.</span></h1><p>Live operational data for the two registered SwacchConnect bins.</p></div><div className="heading-right"><div className="date-chip"><span className="date-dot"/>{new Date().toLocaleDateString("en-IN",{weekday:"short",day:"2-digit",month:"short",year:"numeric"})}</div><button className="primary-button" onClick={()=>void refresh()}><RefreshCw size={15}/> Refresh data</button></div></div>
         {error && <div className="error-banner" role="alert">{error}</div>}
