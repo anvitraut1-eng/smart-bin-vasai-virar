@@ -68,11 +68,11 @@ export default function LoginPage() {
 
   return <main className="auth-shell">
     <section className="auth-card">
-      <div className="auth-brand"><div className="brand-mark"><Recycle size={22}/></div><div><b>CleanLoop</b><span>VASAI–VIRAR SMART BIN NETWORK</span></div></div>
+      <div className="auth-brand"><div className="brand-mark"><Recycle size={22}/></div><div><b>SwacchConnect</b><span>VASAI–VIRAR SMART BIN NETWORK</span></div></div>
       <div className="auth-icon"><ShieldCheck size={22}/></div>
       <p className="auth-kicker">COMMUNITY WASTE INTELLIGENCE</p>
       <h1>{mode === "login" ? "Welcome back." : "Join the community."}</h1>
-      <p className="auth-subtitle">{mode === "login" ? "Sign in to access your CleanLoop dashboard." : "Create a civilian account to track rewards and nearby bins."}</p>
+      <p className="auth-subtitle">{mode === "login" ? "Sign in to access your SwacchConnect dashboard." : "Create a civilian account to track rewards and nearby bins."}</p>
       <form className="auth-form" onSubmit={submit}>
         {mode === "signup" && <label>Display name<input autoComplete="name" value={name} onChange={e=>setName(e.target.value)} required maxLength={60} placeholder="Your name"/></label>}
         <label>Email address<input type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} required placeholder="you@example.com"/></label>
@@ -82,7 +82,7 @@ export default function LoginPage() {
         {mode === "signup" && <button type="button" className="text-button" onClick={()=>void resendConfirmation()} disabled={resending}>{resending ? "Sending…" : "Resend confirmation email"}</button>}
         <button className="primary-button auth-submit" disabled={busy}>{busy ? "Please wait…" : mode === "login" ? "Sign in" : "Create account"}</button>
       </form>
-      <p className="auth-switch">{mode === "login" ? "New to CleanLoop?" : "Already have an account?"} <button onClick={()=>{setMode(mode==="login"?"signup":"login");setError("");setMessage("");}}>{mode==="login"?"Create an account":"Sign in"}</button></p>
+      <p className="auth-switch">{mode === "login" ? "New to SwacchConnect?" : "Already have an account?"} <button onClick={()=>{setMode(mode==="login"?"signup":"login");setError("");setMessage("");}}>{mode==="login"?"Create an account":"Sign in"}</button></p>
       <Link className="auth-back" href="/">← Back to dashboard</Link>
       <p className="auth-foot">Your account is protected by Supabase authentication. Admin access is assigned separately by the project operator.</p>
     </section>
