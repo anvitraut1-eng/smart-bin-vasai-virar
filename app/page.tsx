@@ -60,7 +60,7 @@ export default function Home() {
       if (!alive) return;
       setUser(activeUser);
       setRole(data?.role === "admin" ? "admin" : "civilian");
-      setProfileName(data?.display_name || activeUser.email || "CleanLoop member");
+      setProfileName(data?.display_name || activeUser.email || "SwacchConnect member");
       setAuthReady(true);
     };
     client.auth.getSession().then(({ data }) => {
@@ -113,7 +113,7 @@ export default function Home() {
     } catch (e) {
       setConnected(false);
       try {
-        const cached = localStorage.getItem("cleanloop-public-cache");
+        const cached = localStorage.getItem("swacchconnect-public-cache");
         if (cached) {
           const snapshot = JSON.parse(cached);
           if (Array.isArray(snapshot.bins) && Array.isArray(snapshot.history)) {
@@ -134,7 +134,7 @@ export default function Home() {
     void refresh();
     const client = supabase;
     if (!client) return;
-    const channel = client.channel("cleanloop-live")
+    const channel = client.channel("swacchconnect-live")
       .on("postgres_changes", { event: "*", schema: "public", table: "telemetry" }, () => void refresh())
       .on("postgres_changes", { event: "*", schema: "public", table: "bins" }, () => void refresh())
       .on("postgres_changes", { event: "*", schema: "public", table: "gateway_status" }, () => void refresh())
@@ -146,7 +146,7 @@ export default function Home() {
   useEffect(() => {
     if (!connected || !bins.length) return;
     try {
-      localStorage.setItem("cleanloop-public-cache", JSON.stringify({
+      localStorage.setItem("swacchconnect-public-cache", JSON.stringify({
         bins, history, gatewayOnline, lastGateway, gatewayMetrics, savedAt: Date.now()
       }));
     } catch { /* Storage may be unavailable or full; live dashboard still works. */ }
@@ -205,22 +205,22 @@ export default function Home() {
     if (error) window.alert(error.message); else { window.alert("Reward points recorded."); await refresh(); }
   }
 
-  if (!authReady || !user) return <main className="auth-shell"><section className="auth-card"><div className="brand-mark"><Recycle size={22}/></div><h1>Loading CleanLoop…</h1><p>Checking your secure session.</p></section></main>;
+  if (!authReady || !user) return <main className="auth-shell"><section className="auth-card"><div className="brand-mark"><Recycle size={22}/></div><h1>Loading SwacchConnect…</h1><p>Checking your secure session.</p></section></main>;
 
   if (role === "civilian") return <main className="citizen-shell">
-    <header className="citizen-top"><div className="auth-brand"><div className="brand-mark"><Recycle size={20}/></div><div><b>CleanLoop</b><span>COMMUNITY DASHBOARD</span></div></div><div className="citizen-user"><span>{profileName}</span><button className="icon-button" onClick={signOut} aria-label="Sign out"><LogOut size={17}/></button></div></header>
+    <header className="citizen-top"><div className="auth-brand"><div className="brand-mark"><Recycle size={20}/></div><div><b>SwacchConnect</b><span>COMMUNITY DASHBOARD</span></div></div><div className="citizen-user"><span>{profileName}</span><button className="icon-button" onClick={signOut} aria-label="Sign out"><LogOut size={17}/></button></div></header>
     <section className="citizen-content">
       <div className="citizen-welcome"><div><p className="eyebrow">VASAI–VIRAR · COMMUNITY NETWORK</p><h1>Small actions. Cleaner streets.</h1><p>Check registered smart bins and keep track of your verified community reward points.</p></div><div className="points-card"><Sparkles size={20}/><span>YOUR POINT BALANCE</span><b>{rewardBalance.toLocaleString("en-IN")}</b><small>POINTS</small></div></div>
       <div className="citizen-stats"><div className="stat-card"><span>REGISTERED BINS</span><b>{bins.length} / 2</b></div><div className="stat-card"><span>NETWORK STATUS</span><b>{gatewayOnline ? "Online" : "No recent heartbeat"}</b></div><div className="stat-card"><span>DATA CONNECTION</span><b>{connected ? "Connected" : "Unavailable"}</b></div></div>
       <div className="panel citizen-map"><div className="panel-heading"><div><h3>Registered smart bins</h3><p>Only verified installation coordinates are shown.</p></div><div className="citizen-map-actions"><button className="text-button" onClick={findNearbyBins}><MapPin size={13}/> Find nearby</button><button className="icon-button" onClick={()=>void refresh()} aria-label="Refresh"><RefreshCw size={16}/></button></div></div><MapView bins={bins as any} demo={false} userPosition={userPosition}/>{locationMessage&&<p className="empty-note">{locationMessage}</p>}</div>
       <div className="citizen-columns"><section className="panel"><div className="panel-heading"><div><h3>Bin status</h3><p>Most recent sensor reading, if available.</p></div></div>{bins.map(bin=><div className="citizen-bin" key={bin.id}><div><b>{bin.bin_code}</b><span>{bin.location_label || "Location not published yet"}</span></div><strong>{bin.fill_percent === null ? "Awaiting data" : `${Math.round(bin.fill_percent)}% full`}</strong></div>)}</section><section className="panel"><div className="panel-heading"><div><h3>Your reward history</h3><p>Points credited by the project operator.</p></div></div>{rewards.length ? rewards.map((r,i)=><div className="ledger-row" key={i}><div><b>{r.reason}</b><span>{dateTime(r.created_at)}</span></div><strong className={r.points>0?"good-text":"warn-text"}>{r.points>0?"+":""}{r.points} pts</strong></div>) : <p className="empty-note">No reward transactions yet. Points will appear here after a verified contribution is recorded.</p>}</section></div>
-      <p className="citizen-foot">CleanLoop · Vasai–Virar · {online ? "You are online" : "Offline — showing the last loaded view"} <span>Updated {stamp}</span></p>
+      <p className="citizen-foot">SwacchConnect · Vasai–Virar · {online ? "You are online" : "Offline — showing the last loaded view"} <span>Updated {stamp}</span></p>
     </section>
   </main>;
 
   return <main className="shell">
     <aside className="sidebar">
-      <div className="brand"><div className="brand-mark"><Recycle size={21}/></div><div><b>cleanloop</b><span>SMART CITY NETWORK</span></div></div>
+      <div className="brand"><div className="brand-mark"><Recycle size={21}/></div><div><b>swacchconnect</b><span>SMART CITY NETWORK</span></div></div>
       <div className="workspace"><span className="workspace-dot"/> VASAI–VIRAR <ShieldCheck size={14}/></div>
       <div className="nav-label">ADMIN WORKSPACE</div>
       <button className="nav-item active"><Activity size={18}/> Overview <span className="nav-pip"/></button>
@@ -228,12 +228,12 @@ export default function Home() {
       <button className="nav-item" onClick={()=>document.getElementById("network")?.scrollIntoView({behavior:"smooth"})}><Radio size={18}/> Network health</button>
       <Link className="nav-item" href="/location"><MapPin size={18}/> Wi-Fi location setup</Link>
       <button className="nav-item" onClick={()=>document.getElementById("rewards")?.scrollIntoView({behavior:"smooth"})}><Sparkles size={18}/> Rewards management</button>
-      <div className="sidebar-bottom"><div className="help-card"><div className="help-icon"><Leaf size={17}/></div><b>Municipal operator</b><p>Manage the two-bin LoRa network and community rewards.</p><span>PROJECT CLEANLOOP · 2026</span></div><div className="profile-row"><div className="avatar">{profileName.slice(0,1).toUpperCase()}</div><div><b>{profileName}</b><span>Administrator</span></div><button className="more" onClick={signOut} aria-label="Sign out"><LogOut size={15}/></button></div></div>
+      <div className="sidebar-bottom"><div className="help-card"><div className="help-icon"><Leaf size={17}/></div><b>Municipal operator</b><p>Manage the two-bin LoRa network and community rewards.</p><span>PROJECT SWACCHCONNECT · 2026</span></div><div className="profile-row"><div className="avatar">{profileName.slice(0,1).toUpperCase()}</div><div><b>{profileName}</b><span>Administrator</span></div><button className="more" onClick={signOut} aria-label="Sign out"><LogOut size={15}/></button></div></div>
     </aside>
     <section className="main">
       <header className="topbar"><div className="crumb"><span>Admin</span><b>/</b> Overview</div><div className="top-actions"><span className={connected?"live-pill":"demo-pill"}><i/>{connected?"DATABASE CONNECTED":"DATABASE UNAVAILABLE"}</span><span className="subtle-label">{online?<Wifi size={13}/> : <WifiOff size={13}/>} {online?"ONLINE":"OFFLINE"}</span><button className="icon-button" aria-label="Refresh" onClick={()=>void refresh()}><RefreshCw size={17} className={loading?"spin":""}/></button><button className="icon-button" aria-label="Sign out" onClick={signOut}><LogOut size={17}/></button></div></header>
       <div className="content">
-        <div className="page-heading"><div><div className="eyebrow"><span className="eyebrow-line"/> MUNICIPAL WASTE INTELLIGENCE</div><h1>Network overview<span className="heading-dot">.</span></h1><p>Live operational data for the two registered CleanLoop bins.</p></div><div className="heading-right"><div className="date-chip"><span className="date-dot"/>{new Date().toLocaleDateString("en-IN",{weekday:"short",day:"2-digit",month:"short",year:"numeric"})}</div><button className="primary-button" onClick={()=>void refresh()}><RefreshCw size={15}/> Refresh data</button></div></div>
+        <div className="page-heading"><div><div className="eyebrow"><span className="eyebrow-line"/> MUNICIPAL WASTE INTELLIGENCE</div><h1>Network overview<span className="heading-dot">.</span></h1><p>Live operational data for the two registered SwacchConnect bins.</p></div><div className="heading-right"><div className="date-chip"><span className="date-dot"/>{new Date().toLocaleDateString("en-IN",{weekday:"short",day:"2-digit",month:"short",year:"numeric"})}</div><button className="primary-button" onClick={()=>void refresh()}><RefreshCw size={15}/> Refresh data</button></div></div>
         {error && <div className="error-banner" role="alert">{error}</div>}
         {!online && <div className="offline-banner"><WifiOff size={15}/> Offline — live data is paused. Reconnect to sync the dashboard.</div>}
         <div className="stat-grid">
@@ -252,7 +252,7 @@ export default function Home() {
         <div className="lower-grid"><div className="panel chart-panel"><div className="panel-heading"><div><h3>Recent sensor history</h3><p>Actual readings received from both bins · newest 100 stored</p></div><span className="chart-period">{history.length} READINGS</span></div>{chartReadings.length?<div className="chart-area"><div className="chart-y"><span>100%</span><span>75%</span><span>50%</span><span>25%</span><span>0%</span></div><div className="chart-main"><div className="chart-gridlines"><i/><i/><i/><i/><i/></div><svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="Recent actual sensor readings"><polyline points={chartPoints} fill="none" stroke="#3b9c70" strokeWidth="1.8" vectorEffect="non-scaling-stroke" strokeLinecap="round" strokeLinejoin="round"/></svg><div className="chart-x"><span>{dateTime(chartReadings[0].received_at)}</span><span>{dateTime(chartReadings[chartReadings.length-1].received_at)}</span></div></div></div>:<p className="empty-note">No telemetry history yet. This chart will populate automatically when the gateway sends readings.</p>}</div>
           <div className="panel rewards-panel" id="rewards"><div className="panel-heading"><div><h3>Community rewards</h3><p>Issue points for verified participation.</p></div><span className="reward-star"><Sparkles size={16}/></span></div><div className="reward-banner"><div className="reward-art"><Leaf size={27}/></div><div><b>Transparent points ledger.</b><span>Every credit is recorded against a registered civilian account.</span></div></div><div className="reward-stats"><div><b>Registered member accounts</b><span>Profiles from Supabase Auth</span></div><div className="points-total">{people.length}<small> USERS</small></div></div><div className="admin-award"><label>Member<select value={selectedUser} onChange={e=>setSelectedUser(e.target.value)}><option value="">Select member</option>{people.filter(p=>p.id!==user.id).map(p=><option key={p.id} value={p.id}>{p.display_name||p.id.slice(0,8)}</option>)}</select></label><label>Points<input type="number" min="1" max="5000" value={awardPoints} onChange={e=>setAwardPoints(e.target.value)}/></label><label>Reason<input value={awardReason} onChange={e=>setAwardReason(e.target.value)} maxLength={120}/></label><button className="reward-button" onClick={()=>void award()} disabled={!selectedUser}>Credit reward points <Sparkles size={15}/></button></div></div></div>
         <div className="panel history-panel"><div className="panel-heading"><div><h3>Collection history</h3><p>Municipal collection records.</p></div><span className="chart-period">{collections.length} EVENTS</span></div>{collections.length?collections.map(event=><div className="ledger-row" key={event.id}><div><b>{event.bins?.bin_code||"Smart bin"} · Collection recorded</b><span>{dateTime(event.collected_at)}{event.fill_percent_before===null?"":` · ${Math.round(Number(event.fill_percent_before))}% before collection`}</span></div><span>{event.notes||"Completed"}</span></div>):<p className="empty-note">No collections recorded yet. Use the check button on a bin card after the physical bin has been emptied.</p>}</div>
-        <footer><div className="footer-brand"><Recycle size={16}/> cleanloop</div><span>Built for a cleaner Vasai–Virar · Two-bin LoRa network</span><span>Updated {stamp} IST</span></footer>
+        <footer><div className="footer-brand"><Recycle size={16}/> swacchconnect</div><span>Built for a cleaner Vasai–Virar · Two-bin LoRa network</span><span>Updated {stamp} IST</span></footer>
       </div>
     </section>
   </main>;
