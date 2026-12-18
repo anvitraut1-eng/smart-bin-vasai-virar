@@ -1,105 +1,124 @@
-# CleanLoop — Smart Bin Vasai–Virar
+# SwacchConnect — Smart Waste Management & Community Rewards
 
-CleanLoop is the web control plane for a two-bin LoRa smart-waste network.
+**SwacchConnect** is an IoT-enabled smart waste-management and community-participation project designed to help communities monitor public waste bins, coordinate collection, and encourage responsible disposal through a transparent points-based reward system.
 
-## Fixed hardware architecture
-- **Bin 01:** ESP32 DevKit V1 + SX1278 RA-02.
-- **Bin 02:** ESP32 DevKit V1 + SX1278 RA-02.
-- **Gateway:** NodeMCU ESP8266 + SX1278 RA-02.
-- Exactly two bins and three RA-02 modules. ESP32-CAM is not part of this build.
-- Target radio distance: 100 m; actual range depends on antenna, mounting, obstructions and local radio conditions.
-- Bin nodes communicate over LoRa; they do not require Wi-Fi to measure and transmit sensor readings.
+The project is designed for a two-bin pilot in the Vasai–Virar area. It combines embedded sensors, ESP32 microcontrollers, long-range LoRa communication, an internet-connected gateway, a web dashboard, and a Supabase-backed data platform.
 
-## Application stack
-- Next.js 15 / React 19 / TypeScript
-- Supabase Auth + Postgres + Row Level Security + Realtime
-- Leaflet / OpenStreetMap
-- Vercel deployment
-- Installable web app shell with offline fallback and cached static assets
+## Project overview
 
-## Production features
-- Email/password sign-in and civilian registration.
-- Separate citizen and administrator portals, selected by the protected `profiles.role` value.
-- Real registered-bin locations and telemetry only; no generated demo readings.
-- Gateway heartbeat and radio diagnostics.
-- Recent telemetry history based on actual database records.
-- Administrator collection log and reward-point crediting.
-- Citizen's own reward balance and ledger.
-- Admin-only GPS editing, collection records and reward credits enforced by RLS.
-- Gateway ingestion endpoint validates packet fields and authenticates with a server-only token.
+Traditional public bins are often checked manually. This can lead to overflowing bins, unnecessary collection trips, delayed response, and limited visibility for residents and municipal operators. SwacchConnect aims to improve this process by reporting bin fill levels to a shared dashboard.
 
-## First administrator setup
-1. Register the administrator account through `/login`.
-2. In Supabase Dashboard → SQL Editor, run the statement below after replacing the email with the exact address used for that account:
-   ```sql
-   update public.profiles p
-   set role = 'admin'
-   from auth.users u
-   where p.id = u.id
-     and lower(u.email) = lower('REPLACE_WITH_ADMIN_EMAIL');
-   ```
-3. Sign out and sign back in. The admin portal will now load.
-4. Do not give administrator privileges to ordinary civilian accounts.
+Each smart bin measures its fill level and sends a compact wireless reading to a central gateway. The gateway forwards readings to the cloud dashboard whenever an internet connection is available. When internet access is interrupted, the gateway can temporarily queue readings in local flash storage and forward them after connectivity returns.
 
-New signups default to `civilian`. The browser cannot change its own role. The admin authorization helper is kept in the non-exposed `private` schema.
+The dashboard is designed for two user roles:
+- **Civilians:** view registered bins and their latest reported fill levels, find nearby bins where location data is available, and review their own community reward points.
+- **Administrators:** monitor both bins and gateway health, review sensor history, manage registered bin locations, record collections, and credit reward points for verified participation.
 
-## Local development
-1. Install Node.js 20.9+.
-2. Copy `.env.example` to `.env.local`.
-3. Add the Supabase URL and publishable key. For gateway ingestion, add the server-only service key and a long random gateway token.
-4. Run:
-   ```bash
-   npm install
-   npm run dev
-   ```
-5. Open http://localhost:3000.
+## Main objectives
 
-## Vercel environment variables
-Set all environments as appropriate in Project → Settings → Environment Variables:
-- `NEXT_PUBLIC_SUPABASE_URL`
-- `NEXT_PUBLIC_SUPABASE_ANON_KEY` — Supabase publishable key (browser-safe).
-- `SUPABASE_SERVICE_ROLE_KEY` — server only. Never prefix with `NEXT_PUBLIC_`, commit it, or put it in client code.
-- `GATEWAY_INGEST_TOKEN` — long random gateway-to-server authentication token.
+1. **Reduce overflow:** make recent bin fill-level information visible so collection can be prioritised.
+2. **Improve collection coordination:** provide operators with a shared view of bin status and collection history.
+3. **Support connectivity gaps:** use LoRa between bins and the gateway so the bins do not each need direct internet access.
+4. **Encourage participation:** provide a transparent points ledger for community contributions.
+5. **Make information accessible:** provide a responsive web dashboard for both phones and computers.
 
-After changing environment variables, redeploy the project.
+## System architecture
 
-## Gateway HTTP contract
-POST to `/api/telemetry` with header `x-gateway-token: <GATEWAY_INGEST_TOKEN>` and JSON:
-```json
-{
-  "bin_code": "BIN-01",
-  "fill_percent": 64,
-  "distance_cm": 18.5,
-  "battery_percent": 92,
-  "rssi": -87,
-  "snr": 7.5
-}
-```
-Use `BIN-02` for the second node. Send one packet per received LoRa reading. Accepted ranges are checked by the API. The service key stays on the server.
+The current pilot uses exactly two smart bins and one gateway.
 
-## Database
-The live database has six public tables: `profiles`, `bins`, `telemetry`, `gateway_status`, `collection_events`, and `reward_transactions`. RLS is enabled on all six. Public access is read-only for bin positions, sensor telemetry and gateway status; profiles, collection events and reward records are restricted to their intended signed-in users/admins. See `supabase/schema.sql` for the schema and policy definitions.
+| Unit | Hardware | Role |
+|---|---|---|
+| BIN-01 | ESP32 DevKit V1, SX1278 RA-02, fill-level sensor | Measures and reports the first bin's fill level |
+| BIN-02 | ESP32 DevKit V1, SX1278 RA-02, fill-level sensor | Measures and reports the second bin's fill level |
+| Gateway | NodeMCU ESP8266 and SX1278 RA-02 | Receives LoRa packets, queues readings during internet outages, and forwards data to the server |
 
-## Firmware
-The Arduino firmware is in [firmware/](firmware/README.md). It includes the two ESP32 bin-node sketch and the NodeMCU ESP8266 gateway sketch, matching the telemetry API. Wiring, library setup, calibration configuration, and radio notes are documented there. The sketches are source code only; they have not been compiled against or tested on the physical boards yet.
+The current firmware assumes an HC-SR04 ultrasonic sensor on each bin. Confirm the actual sensor model and wiring before uploading the sketches. ESP32-CAM is not part of this design.
 
-Before a field test, enter the real coordinates for both bins, set each bin's measured depth, configure private gateway Wi-Fi/token settings, and verify the live API URL. Test radio coverage at the installation site rather than assuming the nominal 100 m target.
+### Data flow
 
-## Offline behaviour and limitations
-- The ESP32 bin nodes communicate with the gateway over LoRa and can keep collecting measurements without internet.
-- The web app caches its shell and last successfully loaded page for offline access. Live database updates, account sign-in and cloud sync require connectivity.
-- The gateway firmware now includes a finite LittleFS queue for internet outages. Queue delivery is at-least-once, so a rare duplicate can occur if a server response is lost.
-- Coordinates remain blank until the actual installation points are supplied; no locations are fabricated.
-- Rewards are points only. No UPI payout integration is enabled.
+1. The ultrasonic sensor measures the distance from the sensor to the waste surface.
+2. The ESP32 converts that distance into an estimated fill percentage using the configured internal bin depth.
+3. The bin node sends its reading to the gateway over LoRa.
+4. The gateway stores received packets in its local LittleFS queue before acknowledging them.
+5. When internet access is available, the gateway posts queued readings to the SwacchConnect API.
+6. The web application stores and displays telemetry, bin status, gateway status, and collection/reward records.
 
-## Security
-- Never expose the service-role key or gateway token in browser code, public repository files, screenshots or messages.
-- Rotate any secret that has been pasted into a chat or otherwise exposed.
+The target communication distance for the pilot is approximately 100 metres. Actual range depends on the radio module, antenna, installation height, obstacles, interference, power supply, and applicable radio regulations; it must be tested at the installation site.
 
+## Dashboard and software
 
-## GPS-free Wi-Fi location estimation
-The web app includes an administrator-only **Wi-Fi location setup** page. Add known reference points with their map coordinates, then collect Wi-Fi fingerprints at those points. The ESP32 scan payload contains BSSID and RSSI pairs only; raw SSID names are not stored. The gateway forwards the scan over the existing LoRa link.
+The web application is built with:
+- **Next.js 15, React 19 and TypeScript** for the responsive website.
+- **Supabase Auth** for account sign-in and registration.
+- **Supabase Postgres and Row Level Security** for application data and role-protected operations.
+- **Leaflet and OpenStreetMap** for map views.
+- **Vercel** for web hosting and the telemetry API.
+- **Progressive Web App features** for an installable app shell and limited offline viewing.
 
-The telemetry endpoint accepts an optional `wifi_networks` array (up to 20 entries), where each item is `{ "bssid": "aa:bb:cc:dd:ee:ff", "rssi": -62 }`. During calibration it also accepts `calibration_point_id` (the reference-point UUID). During normal operation omit that field and the server compares the scan with stored reference fingerprints. A match requires at least three shared access points and an average RSSI difference no greater than 25 dB. The resulting map marker is explicitly approximate and is kept separately from verified installation coordinates.
+### Civilian dashboard
+- View registered smart bins and their latest available fill levels.
+- View verified installation positions on the map.
+- Use the device's location permission to see their position on the map without saving it.
+- Review their own reward balance and transaction history.
 
-This is fingerprint matching, not GPS or true LoRa triangulation. LoRa RSSI/SNR are retained as link diagnostics; they do not independently produce coordinates. Accuracy depends on stable access points, repeated calibration samples and the environment. If no good match exists, the dashboard leaves the estimate blank rather than inventing a position.
+### Administrator dashboard
+- Monitor both registered bins and recent sensor readings.
+- Review gateway heartbeat and radio link diagnostics.
+- View recent fill-level history and collection records.
+- Edit verified installation coordinates and location labels.
+- Record a collection after a physical bin has been emptied.
+- Credit points to civilian accounts for verified contributions.
+- Configure reference points for experimental Wi-Fi fingerprint location estimation.
+
+## Location without a dedicated GPS module
+
+The current design can optionally estimate a bin's location by comparing nearby Wi-Fi access-point fingerprints with samples collected at known reference points. The ESP32 records BSSID and signal-strength (RSSI) pairs; it does not need to save Wi-Fi network names.
+
+This is an approximate fingerprint-matching technique, not GPS and not LoRa triangulation. Its usefulness depends on stable nearby access points, calibration coverage, and environmental changes. If there is no sufficiently close match, the dashboard should leave the estimate blank rather than invent a location. Verified installation coordinates remain separate from estimated coordinates.
+
+## Connectivity and offline behaviour
+
+- Bin nodes communicate with the gateway over LoRa and do not require their own internet connection to take measurements.
+- The gateway can queue readings in local flash while its internet connection is unavailable, then forward them after connectivity returns.
+- The queue has finite capacity; prolonged outages can fill it.
+- The website can cache its app shell and a previously loaded view, but live cloud updates, sign-in, and synchronisation require internet access.
+- Offline website access does not mean the cloud dashboard is fully operational without connectivity.
+
+## Community rewards
+
+SwacchConnect includes a points ledger intended to recognise verified community participation. Administrators can credit points to registered civilian accounts, and each civilian can view their own balance and transaction history.
+
+The current implementation records **points only**. It does not make cash payments, process UPI transfers, or store UPI PINs or payment credentials.
+
+## Security and access control
+
+- Civilian accounts receive the civilian role by default.
+- Administrator permissions are assigned separately and must be protected by server-side checks and database Row Level Security.
+- The designated project administrator account is `anvitraut1@gmail.com`.
+- Supabase service-role credentials and the gateway ingestion token must remain server-side or in private device configuration. They must never be committed to the public repository or embedded in browser code.
+- Any credential previously exposed in a chat or public location should be rotated.
+
+## Current implementation status and limitations
+
+This repository contains the web application, database schema, telemetry API, and prototype Arduino firmware. The firmware source has **not yet been compiled against the selected board packages or tested on the physical hardware**. The full radio-to-dashboard path therefore still requires bench testing and field validation.
+
+The firmware currently uses SX1278 RA-02 modules configured for the 433 MHz-class band. These modules cannot tune to India's 865–867 MHz band. Confirm the currently permitted frequency, power, and equipment requirements with the applicable Indian radio regulations before any field transmission. Do not assume 433 MHz operation is automatically licence-exempt. If the compliant operating band requires different hardware, replace all three radio modules with mutually compatible modules for the permitted band.
+
+Other prototype limitations:
+- The firmware assumes HC-SR04 sensors until the actual sensor model is confirmed.
+- Bin depth values must be calibrated to the real interior dimensions.
+- Gateway queue delivery is at-least-once; duplicate telemetry may occur if a server stores a reading but the gateway does not receive the response.
+- The prototype gateway currently disables TLS certificate verification; this must be replaced with certificate validation before production use.
+- Actual radio range, sensor accuracy, power endurance, and location-estimation accuracy have not yet been validated in the field.
+
+## Repository structure
+
+- `app/` — Next.js pages, dashboard, map, login, and telemetry API.
+- `firmware/bin_node/` — ESP32 firmware for each smart bin.
+- `firmware/gateway/` — NodeMCU gateway firmware and example private configuration.
+- `supabase/schema.sql` — database tables and security policies.
+- `supabase/bootstrap-admin.sql` — administrator bootstrap SQL.
+
+## Intended impact
+
+SwacchConnect aims to help residents and municipal operators make better-informed waste-management decisions. By improving visibility into bin status, supporting collection planning, and recognising community participation, the project demonstrates how accessible IoT systems can contribute to cleaner and more responsive neighbourhoods.
