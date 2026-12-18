@@ -1,8 +1,8 @@
 import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "CleanLoop Smart Bin Network",
-    short_name: "CleanLoop",
+    name: "SwacchConnect Smart Bin Network",
+    short_name: "SwacchConnect",
     description: "Smart bin monitoring and community rewards for Vasai–Virar.",
     start_url: "/",
     display: "standalone",
