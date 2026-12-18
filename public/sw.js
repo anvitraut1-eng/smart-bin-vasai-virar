@@ -1,4 +1,4 @@
-const CACHE_NAME = "cleanloop-shell-v1";
+const CACHE_NAME = "swacchconnect-shell-v1";
 const OFFLINE_URL = "/offline";
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
@@ -10,7 +10,7 @@ self.addEventListener("install", event => {
 self.addEventListener("activate", event => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter(key => key.startsWith("cleanloop-") && key !== CACHE_NAME).map(key => caches.delete(key)));
+    await Promise.all(keys.filter(key => key.startsWith("swacchconnect-") && key !== CACHE_NAME).map(key => caches.delete(key)));
     await self.clients.claim();
   })());
 });
