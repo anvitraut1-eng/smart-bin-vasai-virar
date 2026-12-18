@@ -8,8 +8,8 @@ import { MapPin } from "lucide-react";
 
 type Bin = { id:string; bin_code:string; name:string; latitude:number|null; longitude:number|null; estimated_latitude?:number|null; estimated_longitude?:number|null; location_match_score?:number|null; location_method?:string|null; fill_percent:number|null; location_label:string|null };
 const binIcon = (level:number) => L.divIcon({
-  className: "cleanloop-marker-wrap",
-  html: `<div class="cleanloop-marker ${level>=80?"marker-alert":level>=60?"marker-warn":"marker-ok"}"><span></span></div>`,
+  className: "swacchconnect-marker-wrap",
+  html: `<div class="swacchconnect-marker ${level>=80?"marker-alert":level>=60?"marker-warn":"marker-ok"}"><span></span></div>`,
   iconSize:[28,28], iconAnchor:[14,14]
 });
 function Recenter({ bins, userPosition }:{bins:Bin[];userPosition?:{latitude:number;longitude:number}|null}) {
