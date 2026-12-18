@@ -99,7 +99,7 @@ void setup() {
   LoRa.setSpreadingFactor(7);LoRa.setSignalBandwidth(125E3);
   LoRa.setCodingRate4(5);LoRa.setSyncWord(0x34);LoRa.enableCrc();
   WiFi.mode(WIFI_STA);WiFi.begin(WIFI_SSID,WIFI_PASSWORD);
-  Serial.println("CleanLoop gateway ready");
+  Serial.println("SwacchConnect gateway ready");
 }
 void loop() {
   receiveLoRa();connectWifi();
