@@ -1,4 +1,4 @@
-# CleanLoop firmware
+# SwacchConnect firmware
 
 This folder contains firmware for the agreed two-bin network:
 - BIN-01: ESP32 DevKit V1 + SX1278 RA-02 + HC-SR04.
