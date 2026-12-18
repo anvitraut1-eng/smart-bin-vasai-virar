@@ -94,7 +94,7 @@ void setup() {
   LoRa.setSpreadingFactor(7);LoRa.setSignalBandwidth(125E3);
   LoRa.setCodingRate4(5);LoRa.setSyncWord(0x34);LoRa.enableCrc();
   scanFingerprint();
-  Serial.printf("CleanLoop %s ready\n",BIN_CODE);
+  Serial.printf("SwacchConnect %s ready\n",BIN_CODE);
 }
 void loop() {
   if(millis()-lastWifiScan>=WIFI_SCAN_INTERVAL_MS)scanFingerprint();
