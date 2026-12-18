@@ -11,3 +11,29 @@
 @media(max-width:760px){.auth-card{padding:25px}.citizen-content{padding:25px 14px}.citizen-welcome{align-items:flex-start;flex-direction:column}.points-card{width:100%}.citizen-stats{grid-template-columns:1fr}.citizen-columns{grid-template-columns:1fr}.citizen-top{padding:0 14px}.citizen-user span{display:none}.citizen-foot{gap:8px;flex-direction:column}}
 
 .citizen-map-actions{display:flex;align-items:center;gap:9px}
+
+/* SwacchConnect theme and map controls */
+.map-fullscreen-button{position:absolute;right:12px;top:12px;z-index:1000;display:flex;align-items:center;gap:7px;border:1px solid #dce5dc;background:#fff;color:#304638;border-radius:8px;padding:9px 11px;font-size:10px;font-weight:700;box-shadow:0 2px 10px #172a1b20}
+.map-fullscreen-button:hover{background:#f2f7f2}
+.map-wrap:fullscreen{width:100vw;height:100vh;min-height:100vh;margin:0;border-radius:0;background:#f0f3ef;position:relative}
+.map-wrap:fullscreen .leaflet-container{width:100%;height:100%}
+.map-wrap:fullscreen .map-fullscreen-button{top:16px;right:16px}
+html[data-theme="dark"]{color-scheme:dark;--ink:#e6eee8;--muted:#9baaa0;--line:#293a30;--paper:#101914;--white:#18241d;--soft:#223329}
+html[data-theme="dark"] body{background:#101914;color:#e6eee8}
+html[data-theme="dark"] .sidebar,html[data-theme="dark"] .topbar,html[data-theme="dark"] .citizen-top,html[data-theme="dark"] .panel,html[data-theme="dark"] .stat-card,html[data-theme="dark"] .bin-card,html[data-theme="dark"] .auth-card{background:#18241d;border-color:#2b3b31;color:#e6eee8}
+html[data-theme="dark"] .shell,html[data-theme="dark"] .main,html[data-theme="dark"] .citizen-shell{background:#101914;color:#e6eee8}
+html[data-theme="dark"] .brand b,html[data-theme="dark"] .page-heading h1,html[data-theme="dark"] .section-row h2,html[data-theme="dark"] .panel-heading h3,html[data-theme="dark"] .stat-number,html[data-theme="dark"] .bin-id b,html[data-theme="dark"] .citizen-welcome h1,html[data-theme="dark"] .citizen-stats .stat-card>b,html[data-theme="dark"] .citizen-bin b,html[data-theme="dark"] .ledger-row b,html[data-theme="dark"] .auth-card h1,html[data-theme="dark"] .auth-brand b{color:#e6eee8}
+html[data-theme="dark"] .brand span,html[data-theme="dark"] .workspace,html[data-theme="dark"] .nav-item,html[data-theme="dark"] .crumb,html[data-theme="dark"] .page-heading p,html[data-theme="dark"] .section-row p,html[data-theme="dark"] .panel-heading p,html[data-theme="dark"] .subtle-label,html[data-theme="dark"] .citizen-welcome p:not(.eyebrow),html[data-theme="dark"] .citizen-bin span,html[data-theme="dark"] .ledger-row span,html[data-theme="dark"] .empty-note,html[data-theme="dark"] .citizen-foot{color:#9baaa0}
+html[data-theme="dark"] .icon-button,html[data-theme="dark"] .date-chip,html[data-theme="dark"] .small-select,html[data-theme="dark"] .arrow-button,html[data-theme="dark"] .map-fullscreen-button{background:#223128;border-color:#34483a;color:#e0ebe2}
+html[data-theme="dark"] .nav-item.active,html[data-theme="dark"] .workspace,html[data-theme="dark"] .profile-row,html[data-theme="dark"] .network-metrics,html[data-theme="dark"] .bin-details,html[data-theme="dark"] .citizen-bin,html[data-theme="dark"] .ledger-row{border-color:#2b3b31}
+html[data-theme="dark"] .fill-bar,html[data-theme="dark"] .mini-track{background:#2a392f}
+html[data-theme="dark"] .chart-period,html[data-theme="dark"] .chart-gridlines i{background:#223128;border-color:#34463a}
+html[data-theme="dark"] .points-card,html[data-theme="dark"] .reward-banner,html[data-theme="dark"] .reward-button{background:#243729;border-color:#344a38;color:#c5dfb6}
+html[data-theme="dark"] .points-card b,html[data-theme="dark"] .reward-banner b,html[data-theme="dark"] .reward-stats b{color:#e1efdf}
+html[data-theme="dark"] .auth-shell{background:radial-gradient(circle at 15% 10%,#203b2a,transparent 35%),#101914}
+html[data-theme="dark"] .auth-form input,html[data-theme="dark"] .admin-award input,html[data-theme="dark"] .admin-award select{background:#111c15;border-color:#34483a;color:#e6eee8}
+html[data-theme="dark"] .citizen-map .map-wrap{border:1px solid #34483a}
+html[data-theme="dark"] .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.88) contrast(.9)}
+html[data-theme="dark"] .leaflet-popup-content-wrapper,html[data-theme="dark"] .leaflet-popup-tip{background:#1b2a20;color:#e6eee8}
+html[data-theme="dark"] .leaflet-control-zoom a{background:#1b2a20;color:#e6eee8;border-color:#34483a}
+html[data-theme="dark"] .map-empty{background:#1b2a20ed;border-color:#34483a;color:#e6eee8}
