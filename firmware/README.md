@@ -27,7 +27,7 @@ This folder contains firmware for the agreed two-bin network:
 | VCC | 5V/VIN |
 | GND | GND |
 
-Use the same bin_node.ino sketch for both boards. Leave BIN_CODE as BIN-01 on the first and change it to BIN-02 on the second. Set BIN_DEPTH_CM to the actual inside depth of each bin.
+Use the same bin_node.ino sketch for both ESP32 boards. Upload it once with BIN_CODE set to BIN-01, then change only that define to BIN-02 and upload it to the second board. Set BIN_DEPTH_CM to the actual inside depth of each bin.
 
 ### NodeMCU gateway
 
