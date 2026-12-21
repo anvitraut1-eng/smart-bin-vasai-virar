@@ -9,7 +9,7 @@
 #include "secrets.h"
 
 #define LORA_FREQUENCY 433E6
-#define TELEMETRY_URL "https://smart-bin-vasai-virar.vercel.app/api/telemetry"
+#define TELEMETRY_URL "https://swacchconnect.vercel.app/api/telemetry"
 #define QUEUE_FILE "/queue.txt"
 #define QUEUE_TEMP "/queue.tmp"
 #define MAX_QUEUE_BYTES 28000
