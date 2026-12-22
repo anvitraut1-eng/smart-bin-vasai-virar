@@ -15,7 +15,7 @@ export default function LoginPage() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [resending, setResending] = useState(false);
-  const productionUrl = "https://smart-bin-vasai-virar.vercel.app";
+  const productionUrl = "https://swacchconnect.vercel.app";
   const [error, setError] = useState("");
 
   async function submit(event: FormEvent<HTMLFormElement>) {
